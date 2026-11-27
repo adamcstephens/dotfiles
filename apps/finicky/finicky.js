@@ -1,16 +1,19 @@
 const slackMessagePath =
   /^\/(?:archives\/([A-Z0-9]+)\/p(\d{7,})|messages\/([A-Z0-9]+)\/convo\/[A-Z0-9]+-(\d+\.\d{6}))\/?$/;
 
-const firefox_bitfreighter = (url) => ({
-  name: "Firefox",
+const firefox_profile = (profile, url) => ({
+  name: `Firefox`,
   args: [
     "-n",
     "--args",
     "--profile",
-    "/Users/adam/Library/Application Support/Firefox/Profiles/i9a1wojq.default",
+    `/Users/adam/Library/Application Support/Firefox/Profiles/${profile}`,
     url.href,
   ],
 });
+
+const firefox_bitfreighter = (url) => firefox_profile("i9a1wojq.default", url);
+const firefox_personal = (url) => firefox_profile("wLyTs3xr.Profile 1", url);
 
 export default {
   // get bundle id: mdls /Applications/Firefox.app/ | grep kMDItemCF
@@ -102,6 +105,10 @@ export default {
       match: (url, { opener }) =>
         url.hostname === "linear.app" && opener?.bundleId !== "com.linear",
       browser: "Linear",
+    },
+    {
+      match: "*junco.dev/*",
+      browser: firefox_personal,
     },
     {
       match: (_url, { opener }) => opener?.bundleId !== "com.slack",
