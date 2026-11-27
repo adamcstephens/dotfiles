@@ -134,6 +134,30 @@ def metadata_grants() -> list[str]:
     return grants
 
 
+def aws_credentials(profile: str) -> dict[str, str]:
+    identity = subprocess.run(
+        ["aws", "sts", "get-caller-identity", "--profile", profile],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    if identity.returncode:
+        session = os.environ.get("NONO_AWS_SSO_SESSION")
+        login = ["--sso-session", session] if session else ["--profile", profile]
+        subprocess.run(["aws", "sso", "login", *login], check=True)
+
+    credentials = json.loads(
+        subprocess.check_output(["aws", "configure", "export-credentials", "--profile", profile, "--format", "process"])
+    )
+    env = {
+        "AWS_ACCESS_KEY_ID": credentials["AccessKeyId"],
+        "AWS_SECRET_ACCESS_KEY": credentials["SecretAccessKey"],
+    }
+    if "SessionToken" in credentials:
+        env["AWS_SESSION_TOKEN"] = credentials["SessionToken"]
+    return env
+
+
 class Sandbox:
     def __init__(self) -> None:
         self.home = Path.home()
@@ -218,11 +242,16 @@ class Sandbox:
         return None, free
 
     def start(self, slot: str, args: list[str]) -> bool:
+        env = os.environ.copy()
+        if profile := env.get("NONO_AWS_PROFILE"):
+            env.pop("AWS_SESSION_TOKEN", None)
+            env.update(aws_credentials(profile))
         server_dir = self.rex_dir / slot
         if server_dir.exists():
             shutil.rmtree(server_dir)
         runtime = server_dir / "run"
         runtime.mkdir(parents=True)
+        env.update(REX_RUNTIME_DIR=str(runtime), REX_HOME=str(server_dir / "home"))
         (server_dir / "cwd").write_text(f"{Path.cwd()}\n")
         with (server_dir / "server.log").open("w") as log:
             server = subprocess.Popen(
@@ -248,7 +277,7 @@ class Sandbox:
                     "--state-dir",
                     str(server_dir / "state"),
                 ],
-                env=os.environ | {"REX_RUNTIME_DIR": str(runtime), "REX_HOME": str(server_dir / "home")},
+                env=env,
                 stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=subprocess.STDOUT,

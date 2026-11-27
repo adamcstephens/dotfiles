@@ -30,6 +30,7 @@ class LauncherTest(unittest.TestCase):
                 {"HOME": str(self.home), "XDG_STATE_HOME": str(self.root / "state"), "NONO_REX_PROFILE": "testing"},
             )
         )
+        os.environ.pop("NONO_AWS_PROFILE", None)
         self.enterContext(patch.object(nono_rex.shutil, "which", return_value="/tools/rex"))
         self.workspaces = self.root / "workspaces"
 
@@ -451,6 +452,33 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual((directory / "cwd").read_text(), str(Path.cwd()) + "\n")
         self.assertEqual(login.args[0][-1], f"cwd={Path.cwd()}")
         self.assertIn(str(self.home / ".dotfiles/apps/rex/nono-login-shells.lua"), login.args[0])
+
+    def test_start_exports_aws_credentials_before_sandboxing(self):
+        sandbox = self.sandbox()
+        exported = json.dumps({"AccessKeyId": "key", "SecretAccessKey": "secret", "SessionToken": "token"})
+        with (
+            patch.dict(os.environ, NONO_AWS_PROFILE="work", NONO_AWS_SSO_SESSION="work sso", AWS_SESSION_TOKEN="old"),
+            patch.object(nono_rex, "metadata_grants", return_value=[]),
+            patch.object(Path, "is_socket", return_value=True),
+            patch.object(nono_rex.subprocess, "run", return_value=Mock(returncode=1)) as run,
+            patch.object(nono_rex.subprocess, "check_output", return_value=exported) as check_output,
+            patch.object(nono_rex.subprocess, "Popen") as popen,
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            self.assertTrue(sandbox.start("sandbox-1", []))
+            self.assertEqual(os.environ["AWS_SESSION_TOKEN"], "old")
+
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[0].args[0], ["aws", "sts", "get-caller-identity", "--profile", "work"])
+        run.assert_called_with(["aws", "sso", "login", "--sso-session", "work sso"], check=True)
+        check_output.assert_called_once_with(
+            ["aws", "configure", "export-credentials", "--profile", "work", "--format", "process"]
+        )
+        server, login = popen.call_args_list
+        self.assertEqual(server.kwargs["env"]["AWS_ACCESS_KEY_ID"], "key")
+        self.assertEqual(server.kwargs["env"]["AWS_SECRET_ACCESS_KEY"], "secret")
+        self.assertEqual(server.kwargs["env"]["AWS_SESSION_TOKEN"], "token")
+        self.assertNotIn("env", login.kwargs)
 
     def test_start_prints_failed_server_log_without_publishing_socket(self):
         sandbox = self.sandbox()
