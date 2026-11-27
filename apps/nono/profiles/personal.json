@@ -26,9 +26,11 @@
       "~/.config/git",
       "~/.config/jj",
       "~/.config/jjui",
+      "~/.config/tea",
       "~/.local/share/fish",
       "~/.ssh/signing-key.pub",
-      "~/git"
+      "~/git",
+      "~/Library/Application Support/forgejo-cli.forgejo-cli/"
     ],
     "read_file": ["~/.bashrc"],
     "unix_socket": [
