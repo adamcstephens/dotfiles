@@ -39,6 +39,7 @@ let
 
   standaloneModules = [
     user
+    ../apps/rex
     ./core.nix
     ./dev.nix
     ./linux-gui.nix
@@ -71,7 +72,6 @@ in
         inherit extraSpecialArgs;
 
         modules = standaloneModules ++ [
-          ../apps/paseo
           {
             dotfiles.apps.paseo.daemon.enable = true;
             dotfiles.profile = "agents";
@@ -85,6 +85,7 @@ in
         inherit extraSpecialArgs;
 
         modules = standaloneModules ++ [
+          ../apps/rex
           inputs.epi.homeManagerModules.epi
           (
             { config, lib, ... }:
