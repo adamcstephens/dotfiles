@@ -21,7 +21,7 @@
     onenix.url = "git+https://tangled.org/adam.robins.wtf/onenix";
     onenix.inputs.nixpkgs.follows = "nixpkgs";
     profile-parts.url = "git+https://tangled.org/adam.robins.wtf/profile-parts";
-    rex.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
+    rex.url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
     sower.url = "git+https://tangled.org/adam.robins.wtf/sower";
   };
 
