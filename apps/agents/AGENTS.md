@@ -54,7 +54,7 @@ After implementation:
   - Check jj state before creating a new change to avoid creating empty changes.
 
 ### Working with nix
-- When nix is available, and a package is in nix, you can access its source by building its `<package.src` attribute. Use this by default whether working on nix-related things or not.
+- When nix is available, and a package or its source is in nix, you MUST access its source by building its `<package.src` attribute. Use this by default whether working on nix-related things or not.
 - in a flake project (flake.nix at root), you can find a nixpkgs copy on the system by running `nix flake metadata`
 - Always use `pkgs.fetchpatch` instead of vendoring patch files into the repo
 - If a nix build fails, use the `nix log` command it outputs to view the full log.
