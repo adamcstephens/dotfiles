@@ -1,9 +1,19 @@
 {
   lib,
-  stdenv,
-  fetchFromGitHub,
   cmake,
+  fetchFromGitHub,
+  freerdp,
+  hicolor-icon-theme,
+  ninja,
   nix-update-script,
+  openssh,
+  pkg-config,
+  qt6,
+  qt6Packages,
+  stdenv,
+  tmux,
+  yaml-cpp,
+  zlib,
 }:
 
 stdenv.mkDerivation (finalAttrs: {
@@ -21,6 +31,32 @@ stdenv.mkDerivation (finalAttrs: {
 
   nativeBuildInputs = [
     cmake
+    ninja
+    pkg-config
+    qt6.wrapQtAppsHook
+  ];
+
+  buildInputs = [
+    freerdp
+    hicolor-icon-theme
+    qt6.qtbase
+    qt6Packages.qtkeychain
+    qt6.qtsvg
+    qt6.qtwayland
+    qt6.qtwebengine
+    qt6.qtwebsockets
+    yaml-cpp
+    zlib
+  ];
+
+  qtWrapperArgs = [
+    "--prefix"
+    "PATH"
+    ":"
+    (lib.makeBinPath [
+      openssh
+      tmux
+    ])
   ];
 
   passthru.updateScript = nix-update-script { };
@@ -28,9 +64,9 @@ stdenv.mkDerivation (finalAttrs: {
   meta = {
     description = "A Qt based terminal supporting local, tmux, vnc/apple screensharing, rdp, and Rex sessions";
     homepage = "https://github.com/undefinedopcode/puddlejumper";
-    # license = lib.licenses.unfree; # FIXME: nix-init did not find a license
+    license = lib.licenses.gpl2Plus;
     maintainers = with lib.maintainers; [ ];
     mainProgram = "puddlejumper";
-    platforms = lib.platforms.all;
+    platforms = lib.platforms.linux;
   };
 })
