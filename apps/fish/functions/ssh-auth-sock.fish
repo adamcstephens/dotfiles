@@ -20,7 +20,7 @@ function find_ssh_agent
         end
     end
 
-    set --local denylist '/var/run/com.apple.launchd.*/Listeners' '/tmp/tuios*/*.sock' "$XDG_RUNTIME_DIR/ssh-agent"
+    set --local denylist '/var/run/com.apple.launchd.*/Listeners' '/tmp/tuios*/*.sock' "$XDG_RUNTIME_DIR/ssh-agent" "$HOME/Library/Application Support/rex/agent/*/*"
     if test -n "$TUIOS_SESSION" && test "$TUIOS_HOST" = "$hostname"
         set --append denylist "$XDG_RUNTIME_DIR/tuios/*.sock"
     end
