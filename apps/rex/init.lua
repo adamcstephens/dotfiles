@@ -87,6 +87,26 @@ rex.action({
       if tuios_running(ctx, process) then
         return rex.client.queue("pane.send_key", { key = "cmd+p" })
       end
+      if ctx.server then
+        local command = {
+          os.getenv("HOME") .. "/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex",
+          "--server",
+          ctx.server,
+          "do",
+          "--session",
+          ctx.session_id,
+          "--block",
+          ctx.block_id,
+          "prj_open",
+        }
+        if next(args) then
+          command[#command + 1] = "--args"
+          command[#command + 1] = rex.json.encode(args)
+        end
+        local result = assert(rex.exec(command))
+        assert(result.ok, result.stderr)
+        return
+      end
     end
     local project = args.project or pick_project()
     if project == nil then

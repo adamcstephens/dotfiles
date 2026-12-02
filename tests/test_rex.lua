@@ -8,6 +8,8 @@ local exec_ok = true
 local projects = selection .. "\n/test/other\n"
 local status_ok, found_rc, add_ok, warm_ok
 local context = { session_id = "test-session", block_id = "focused-block", client_id = "test-client", origin = "key" }
+local rex_path = os.getenv("HOME")
+  .. "/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
 
 local function api(name)
   if failure == name then
@@ -24,6 +26,11 @@ local environment = setmetatable({
       bindings[key] = action
     end,
     exec = function(command, options)
+      if command[1] == rex_path then
+        assert(options == nil)
+        commands[#commands + 1] = command
+        return { ok = exec_ok, stderr = "remote action failed" }
+      end
       assert(command[1] == os.getenv("SHELL") and command[2] == "-lc" and #command == 3)
       local script = command[3]
       commands[#commands + 1] = script
@@ -40,9 +47,13 @@ local environment = setmetatable({
       elseif script == "exec direnv exec . true" then
         return { ok = warm_ok, stdout = "", stderr = "warmup failed" }
       end
-      error("Unexpected subprocess (nested Rex/prj CLI forbidden): " .. script)
+      error("Unexpected subprocess: " .. script)
     end,
     json = {
+      encode = function(value)
+        assert(value.project == selection and value.window_label == "Remote project")
+        return "encoded args"
+      end,
       decode = function(value)
         api("decode")
         assert(value == "direnv-status-json")
@@ -208,6 +219,33 @@ for key, action in pairs({ ["cmd+alt+p"] = "prj_open", ["cmd+g"] = "vcs_popup" }
     assert(forwarded == nil, origin .. ": explicit action should not forward a key")
   end
 end
+
+reset()
+context.origin = "key"
+context.server = "kale"
+foreground = "fish"
+actions.prj_open.run(context, {})
+assert(#commands == 1 and picked == nil and created == nil)
+assert(table.concat(commands[1], " ", 2) == "--server kale do --session test-session --block focused-block prj_open")
+
+reset()
+actions.prj_open.run(context, { project = selection, window_label = "Remote project" })
+assert(#commands == 1 and #commands[1] == 11)
+assert(commands[1][10] == "--args" and commands[1][11] == "encoded args")
+
+reset()
+foreground = "tuios"
+actions.prj_open.run(context, {})
+assert(#commands == 0 and forwarded == "cmd+p")
+
+reset()
+foreground = "fish"
+exec_ok = false
+local remote_ok, remote_err = pcall(actions.prj_open.run, context, {})
+assert(not remote_ok and remote_err:find("remote action failed", 1, true))
+assert(#commands == 1 and picked == nil and created == nil)
+exec_ok = true
+context.server = nil
 
 reset()
 assert(actions.prj_pick.run(context, {}).project == selection)
