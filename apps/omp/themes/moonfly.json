@@ -84,6 +84,7 @@
     "thinkingMax": "crimson",
     "bashMode": "green",
     "pythonMode": "yellow",
+    "btwMode": "turquoise",
     "statusLineBg": "grey16",
     "statusLineSep": "grey58",
     "statusLineModel": "blue",

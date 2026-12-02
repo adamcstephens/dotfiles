@@ -90,6 +90,7 @@
     "thinkingMax": "magenta",
     "bashMode": "green",
     "pythonMode": "blue",
+    "btwMode": "cyan",
     "statusLineBg": "bg_status_line_active",
     "statusLineSep": "fg_status_line_active",
     "statusLineModel": "fg_status_line_active",
