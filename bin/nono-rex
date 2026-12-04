@@ -186,13 +186,14 @@ class Sandbox:
         return None
 
     def stop(self, slot: str) -> None:
-        command = [self.rex, "--server", f"unix://{self.rex_dir / slot}.sock", "--autostart=false"]
+        runtime = self.rex_dir / slot / "run"
+        command = [self.rex, "--server", f"unix://{runtime / 'server.sock'}", "--autostart=false"]
         sessions = subprocess.check_output([*command, "session", "ls", "--quiet", "--short=false"], text=True).split()
         if sessions:
             subprocess.run([*command, "session", "kill", *sessions], check=True)
         subprocess.run(
-            [self.rex, "server", "stop"],
-            env=os.environ | {"REX_RUNTIME_DIR": str(self.rex_dir / slot / "run")},
+            [*command, "server", "stop"],
+            env=os.environ | {"REX_RUNTIME_DIR": str(runtime)},
             check=True,
         )
 

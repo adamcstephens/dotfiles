@@ -600,7 +600,8 @@ class LauncherTest(unittest.TestCase):
     def test_stop_closes_sessions_before_stopping_server(self):
         sandbox = self.sandbox()
         slot = "sandbox-2"
-        command = [sandbox.rex, "--server", f"unix://{sandbox.rex_dir / slot}.sock", "--autostart=false"]
+        runtime = sandbox.rex_dir / slot / "run"
+        command = [sandbox.rex, "--server", f"unix://{runtime / 'server.sock'}", "--autostart=false"]
         for sessions in ([], ["first-id", "second-id"]):
             with (
                 self.subTest(sessions=sessions),
@@ -613,8 +614,8 @@ class LauncherTest(unittest.TestCase):
             if sessions:
                 self.assertEqual(run.call_args_list[0].args, ([*command, "session", "kill", *sessions],))
                 self.assertTrue(run.call_args_list[0].kwargs["check"])
-            self.assertEqual(run.call_args.args, ([sandbox.rex, "server", "stop"],))
-            self.assertEqual(run.call_args.kwargs["env"]["REX_RUNTIME_DIR"], str(sandbox.rex_dir / slot / "run"))
+            self.assertEqual(run.call_args.args, ([*command, "server", "stop"],))
+            self.assertEqual(run.call_args.kwargs["env"]["REX_RUNTIME_DIR"], str(runtime))
             self.assertTrue(run.call_args.kwargs["check"])
 
     def test_stop_leaves_server_running_on_session_teardown_failure(self):
