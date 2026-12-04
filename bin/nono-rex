@@ -368,6 +368,13 @@ def main() -> int:
             print(f"No sandbox is running for {target}", file=sys.stderr)
             return 1
         sandbox.stop(slot)
+        denied = re.compile(r"\bINFO proxy request denied mode=\S+ host=(\S+) port=(\d+) decision=deny\b")
+        with (sandbox.rex_dir / slot / "server.log").open(encoding="utf-8", errors="replace") as log:
+            destinations = {match.groups() for line in log if (match := denied.search(line))}
+        if destinations:
+            print("Blocked network destinations:")
+            for host, port in sorted(destinations):
+                print(f"  {host}:{port}")
         return 0
     existing = existing_workspace(sandbox.workspaces_dir, name)
     if existing is not None:

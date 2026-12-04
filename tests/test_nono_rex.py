@@ -585,17 +585,35 @@ class LauncherTest(unittest.TestCase):
         start.assert_called_once_with("sandbox-1", ["--read", "/extra"])
         open_session.assert_called_once_with("sandbox-1")
 
-    def test_main_stop_delegates_to_sandbox(self):
+    def test_main_stop_reports_unique_blocked_destinations(self):
         sandbox = self.sandbox()
-        with (
-            patch.object(nono_rex, "Sandbox", return_value=sandbox),
-            patch.object(nono_rex.sys, "argv", ["nono-rex", "--stop"]),
-            patch.object(nono_rex.os, "chdir"),
-            patch.object(sandbox, "slot_for", return_value="sandbox-2"),
-            patch.object(sandbox, "stop") as stop,
+        slot = "sandbox-2"
+        log = sandbox.rex_dir / slot / "server.log"
+        log.parent.mkdir(parents=True)
+        denial = (
+            "2026-12-04T16:18:01.135291Z  INFO proxy request denied "
+            "mode=connect host=aws.amazon.com port=443 decision=deny\n"
+        )
+        allowed = denial.replace("request denied", "request allowed").replace("aws.amazon.com", "allowed.example")
+        for entries, expected in (
+            (allowed, ""),
+            (
+                allowed + denial * 2 + denial.replace("aws.amazon.com", "api.example").replace("443", "8443"),
+                "Blocked network destinations:\n  api.example:8443\n  aws.amazon.com:443\n",
+            ),
         ):
-            self.assertEqual(nono_rex.main(), 0)
-        stop.assert_called_once_with("sandbox-2")
+            with (
+                self.subTest(expected=expected),
+                patch.object(nono_rex, "Sandbox", return_value=sandbox),
+                patch.object(nono_rex.sys, "argv", ["nono-rex", "--stop"]),
+                patch.object(nono_rex.os, "chdir"),
+                patch.object(sandbox, "slot_for", return_value=slot),
+                patch.object(sandbox, "stop", side_effect=lambda _: log.write_text(entries)) as stop,
+                contextlib.redirect_stdout(io.StringIO()) as output,
+            ):
+                self.assertEqual(nono_rex.main(), 0)
+            stop.assert_called_once_with(slot)
+            self.assertEqual(output.getvalue(), expected)
 
     def test_stop_closes_sessions_before_stopping_server(self):
         sandbox = self.sandbox()
