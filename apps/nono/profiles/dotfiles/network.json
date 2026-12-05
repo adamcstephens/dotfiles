@@ -26,7 +26,6 @@
       "repo.hex.pm",
       "rustfs.junco.dev",
       "www.superlogical.com"
-    ],
-    "open_port": [0]
+    ]
   }
 }
