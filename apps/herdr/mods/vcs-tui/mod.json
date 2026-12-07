@@ -1,0 +1,5 @@
+{
+  "place": "none",
+  "title": "VCS TUI",
+  "overlay": { "kind": "window", "frame": "none", "width": 0, "height": 0 }
+}

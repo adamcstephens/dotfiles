@@ -11,13 +11,9 @@
     inputs.nixos-unstable-small.legacyPackages.${pkgs.stdenv.hostPlatform.system}.herdr-desktop
   ];
 
-  smfh.xdg.config.files."herdr-app/themes/moonfly.json" = lib.mkIf config.dotfiles.gui.enable {
-    source = dotlib.source "apps/herdr/moonfly.json";
+  smfh.xdg.config.files = lib.mkIf config.dotfiles.gui.enable {
+    "herdr-app/themes/moonfly.json".source = dotlib.source "apps/herdr/moonfly.json";
+    "herdr-app/mods/vcs-tui".source = dotlib.source "apps/herdr/mods/vcs-tui";
+    "herdr-app/keys.json".source = dotlib.source "apps/herdr/keys.json";
   };
-
-  smfh.xdg.config.files."herdr-app/keys.json" =
-    lib.mkIf (config.dotfiles.gui.enable && pkgs.stdenv.hostPlatform.isDarwin)
-      {
-        source = dotlib.source "apps/herdr/keys.json";
-      };
 }
