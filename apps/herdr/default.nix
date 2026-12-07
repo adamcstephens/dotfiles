@@ -17,6 +17,7 @@
     "herdr-app/mods/prj".source = dotlib.source "apps/herdr/mods/prj";
     "herdr-app/keys.json".source = dotlib.source "apps/herdr/keys.json";
     "herdr-app/programs.json".source = dotlib.source "apps/herdr/programs.json";
+    "herdr-app/settings.json".source = dotlib.source "apps/herdr/settings.json";
     "herdr-app/icons/mux-review.svg".source = dotlib.source "apps/herdr/icons/mux-review.svg";
   };
 }

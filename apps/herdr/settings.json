@@ -1,0 +1,15 @@
+{
+  "zoom": 1.1,
+  "sounds": {
+    "enabled": true
+  },
+  "font_ligatures": true,
+  "minimum_contrast": 1,
+  "telemetry": false,
+  "font_size": 11,
+  "layouts": {
+    "main": {
+      "pane_gaps": "4"
+    }
+  }
+}
