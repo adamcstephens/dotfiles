@@ -1,7 +1,7 @@
 {
   "zoom": 1.1,
   "sounds": {
-    "enabled": true
+    "enabled": false
   },
   "font_ligatures": true,
   "minimum_contrast": 1,
