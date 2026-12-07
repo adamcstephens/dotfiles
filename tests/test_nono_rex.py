@@ -5,6 +5,7 @@ import io
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from importlib.machinery import SourceFileLoader
@@ -16,7 +17,8 @@ LOADER = SourceFileLoader("nono_rex", str(SCRIPT))
 SPEC = importlib.util.spec_from_loader(LOADER.name, LOADER)
 assert SPEC is not None
 nono_rex = importlib.util.module_from_spec(SPEC)
-LOADER.exec_module(nono_rex)
+with patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+    LOADER.exec_module(nono_rex)
 
 
 class LauncherTest(unittest.TestCase):
@@ -42,6 +44,17 @@ class LauncherTest(unittest.TestCase):
         for args in ([], ["--allow", "/tmp", "--workspace", "later"], ["-w", "--stop", "--list", "--remove", "--"]):
             with self.subTest(args=args):
                 self.assertEqual(nono_rex.parse_args(["--", *args], self.workspaces), ("open", None, Path.cwd(), args))
+
+    def test_help_uses_selected_multiplexer(self):
+        for kwargs, mux in (({}, "rex"), ({"mux": "herdr"}, "herdr")):
+            with self.subTest(mux=mux):
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output), self.assertRaises(SystemExit) as error:
+                    nono_rex.parse_args(["--help"], self.workspaces, **kwargs)
+                self.assertEqual(error.exception.code, 0)
+                self.assertIn(f"usage: nono-{mux}", output.getvalue())
+                self.assertIn(f"Launch a sandboxed {mux.capitalize()}", output.getvalue())
+                self.assertIn(f"nono-{mux} -w TICKET-123", output.getvalue())
 
     def test_nono_arguments_require_separator(self):
         for args in (
@@ -608,7 +621,7 @@ class LauncherTest(unittest.TestCase):
                 patch.object(nono_rex.sys, "argv", ["nono-rex", "--stop"]),
                 patch.object(nono_rex.os, "chdir"),
                 patch.object(sandbox, "slot_for", return_value=slot),
-                patch.object(sandbox, "stop", side_effect=lambda _: log.write_text(entries)) as stop,
+                patch.object(sandbox, "stop", side_effect=lambda _, entries=entries: log.write_text(entries)) as stop,
                 contextlib.redirect_stdout(io.StringIO()) as output,
             ):
                 self.assertEqual(nono_rex.main(), 0)

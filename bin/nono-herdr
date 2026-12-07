@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+import fcntl
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from contextlib import contextmanager
+from functools import cached_property
+from pathlib import Path
+
+from nono_herdr_runtime import Core, MissingSocketMarker
+from nono_workspace import (
+    aws_credentials,
+    create_workspace,
+    existing_workspace,
+    metadata_grants,
+    parse_args,
+    workspace_repo,
+)
+
+
+class DesktopError(ValueError):
+    pass
+
+
+def executable(*names: str) -> str:
+    for name in names:
+        if path := shutil.which(name):
+            return os.path.abspath(path)
+    raise ValueError(f"Not found on PATH: {' or '.join(names)}")
+
+
+def machine_name(target: Path) -> str:
+    digest = hashlib.sha256(os.fsencode(target)).hexdigest()
+    return f"sandbox-{digest[:24]}"
+
+
+def workspace_machine_name(name: str) -> str:
+    # Match the pinned Core's name and terminal ID rules, without truncating workspace IDs.
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}", name):
+        raise ValueError(
+            f"Invalid Herdr machine name {name!r}: use 1-32 ASCII letters, digits, dots, underscores, or hyphens, "
+            "starting with a letter or digit"
+        )
+    machine = name.lower()
+    if re.fullmatch(r"t[1-9][0-9bcdfghjkmnpqrstvwxyz]*", machine):
+        raise ValueError(f"Invalid Herdr machine name {name!r}: terminal ID shape is reserved")
+    return machine
+
+
+def rows(result: object, key: str) -> list[dict]:
+    records = result.get(key) if isinstance(result, dict) else None
+    if not isinstance(records, list) or not all(isinstance(record, dict) for record in records):
+        raise ValueError(f"Herdr did not return a {key} list")
+    return records
+
+
+class Sandbox:
+    def __init__(self) -> None:
+        state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state").resolve()
+        self.state_dir = state / "nono-herdr"
+        self.workspaces_dir = (state / "herdr/workspaces").resolve()
+        self.profile = os.environ.get("NONO_HERDR_PROFILE") or "personal"
+
+    @cached_property
+    def core_executable(self) -> str:
+        return executable("herdr-core", "hc")
+
+    @cached_property
+    def desktop_executable(self) -> str:
+        return executable("herdr-app")
+
+    def host(self, *args: str) -> str:
+        env = os.environ.copy()
+        if socket := env.get("HC_TERMINAL_SOCKET"):
+            env["HC_SOCKET"] = socket
+        return subprocess.check_output([self.core_executable, *args], text=True, env=env)
+
+    def machines(self) -> list[dict]:
+        return rows(json.loads(self.host("machine", "ls", "--json")), "machines")
+
+    def desktop(self, *args: str) -> object:
+        result = subprocess.run([self.desktop_executable, *args], capture_output=True, text=True, check=False)
+        if result.returncode:
+            for output in (result.stdout, result.stderr):
+                try:
+                    reply = json.loads(output)
+                except ValueError:
+                    continue
+                if isinstance(reply, dict) and isinstance(reply.get("error"), str):
+                    raise DesktopError(reply["error"])
+            raise DesktopError(
+                result.stderr.strip() or result.stdout.strip() or f"herdr-app exited {result.returncode}"
+            )
+        return json.loads(result.stdout)
+
+    def spaces(self) -> list[dict]:
+        return rows(self.desktop("ls"), "spaces")
+
+    def open_space(self, machine: str, target: Path, name: str) -> None:
+        folder = str(target)
+        args = json.dumps({"machine": machine, "folder": folder, "name": name})
+        deadline = time.monotonic() + 10
+        while True:
+            for space in self.spaces():
+                if space.get("machine") == machine and space.get("folder") == folder:
+                    if name != target.name and space.get("name") == target.name:
+                        self.desktop("do", "space.rename", json.dumps({"id": space["id"], "name": name}))
+                    self.desktop("do", "space.select", json.dumps({"id": space["id"]}))
+                    return
+            try:
+                self.desktop("do", "space.new", args)
+                return
+            except DesktopError as error:
+                # These errors come from the layout check before the desktop spawns a terminal.
+                # Anything later could have created a Space already; never retry that.
+                if (
+                    str(error)
+                    not in (
+                        f"Herdr has no machine called {machine}. See hc machine ls; machines added with --temp stay out of Herdr.",
+                        "This machine's layout is unavailable. Try again when it reconnects.",
+                    )
+                    or time.monotonic() >= deadline
+                ):
+                    raise
+                time.sleep(0.25)
+
+    def core(self, target: Path) -> Core:
+        return Core(self.state_dir / machine_name(target), target, self.profile, self.core_executable)
+
+    def marker(self, target: Path) -> Path:
+        return self.state_dir / machine_name(target) / "cwd"
+
+    @contextmanager
+    def locked(self, target: Path):
+        root = self.marker(target).parent
+        root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with (root / "lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            yield
+
+    def managed(self, target: Path) -> bool:
+        try:
+            recorded = os.fsdecode(self.marker(target).read_bytes().removesuffix(b"\n"))
+        except FileNotFoundError:
+            return False
+        if recorded != str(target):
+            raise ValueError(f"Sandbox {machine_name(target)} belongs to {recorded}, not {target}")
+        return True
+
+    def registration(
+        self,
+        target: Path,
+        core: Core,
+        managed: bool,
+        *,
+        requested: str | None = None,
+        fallback: str | None = None,
+    ) -> str | None:
+        transport = None
+        if managed:
+            try:
+                transport = core.transport()
+            except MissingSocketMarker:
+                pass
+        if transport is None and requested is None and fallback is None:
+            return None
+
+        entries = self.machines()
+        registered = next(
+            (
+                entry["name"]
+                for entry in entries
+                if transport is not None and entry.get("via") is True and entry.get("target") == transport
+            ),
+            None,
+        )
+        desired = requested or registered or fallback
+        if desired != registered and any(entry.get("name") == desired for entry in entries):
+            raise ValueError(f"Herdr machine {desired} is not registered to this sandbox: {target}")
+        return registered
+
+    def open(self, target: Path, mode: str, name: str | None, args: list[str]) -> None:
+        # Fail before creating a workspace if the desktop is not already open.
+        self.spaces()
+        requested = workspace_machine_name(name) if mode == "workspace" and name is not None else None
+        if mode == "workspace":
+            target = existing_workspace(self.workspaces_dir, name) or create_workspace(self.workspaces_dir, name)
+        target = target.resolve(strict=True)
+        space_name = workspace_repo(target).parent.parent.name if mode == "workspace" else target.name or str(target)
+        with self.locked(target):
+            fallback = machine_name(target)
+            core = self.core(target)
+            managed = self.managed(target)
+            registered = self.registration(target, core, managed, requested=requested, fallback=fallback)
+            machine = requested or registered or fallback
+            if not core.running():
+                os.chdir(target)
+                env = os.environ.copy()
+                if profile := env.get("NONO_AWS_PROFILE"):
+                    env.pop("AWS_SESSION_TOKEN", None)
+                    env.update(aws_credentials(profile))
+                self.marker(target).write_bytes(os.fsencode(target) + b"\n")
+                core.start([*args, *metadata_grants()], env)
+            if not registered:
+                self.host("machine", "add", "--name", machine, "--via", core.transport())
+            elif machine != registered:
+                self.host("machine", "rename", registered, machine)
+            self.open_space(machine, target, space_name)
+
+    def stop(self, target: Path) -> bool:
+        if not self.managed(target):
+            return False
+        with self.locked(target):
+            return self.stop_locked(target)
+
+    def stop_locked(self, target: Path) -> bool:
+        if not self.managed(target):
+            return False
+        core = self.core(target)
+        registered = self.registration(target, core, managed=True)
+        running = core.running()
+        # Forget the saved transport before stop can remove its socket directory.
+        if registered:
+            self.host("machine", "rm", registered)
+        core.stop()
+        return running or registered is not None
+
+    def remove(self, target: Path) -> None:
+        if target.parent != self.workspaces_dir or not (target / ".jj/repo").is_file():
+            raise ValueError(f"Not a managed workspace: {target}")
+        command = ["jj", "--repository", str(target)]
+
+        def require_disposable() -> None:
+            disposable = subprocess.check_output(
+                [*command, "log", "--no-graph", "--revision", "@", "--template", 'empty && description == ""'],
+                text=True,
+                cwd=target,
+            ).strip()
+            if disposable != "true":
+                raise ValueError(
+                    f"Workspace has working-copy changes or a description; preserve them with jj new: {target}"
+                )
+
+        with self.locked(target):
+            require_disposable()
+            if self.stop_locked(target):
+                require_disposable()
+            subprocess.run([*command, "workspace", "forget"], cwd=target, check=True)
+            shutil.rmtree(target)
+            self.marker(target).unlink(missing_ok=True)
+        print(f"Removed workspace {target.name}: {target}")
+
+    def list_workspaces(self) -> None:
+        print("ID\tSTATUS\tMACHINE\tPATH")
+        for workspace in sorted(self.workspaces_dir.glob("*")):
+            if workspace.is_symlink() or not (workspace / ".jj/repo").is_file():
+                continue
+            machine = None
+            running = False
+            if self.managed(workspace):
+                core = self.core(workspace)
+                running = core.running()
+                if running:
+                    machine = self.registration(workspace, core, managed=True)
+            print(f"{workspace.name}\t{'running' if running else 'stopped'}\t{machine or '-'}\t{workspace}")
+
+
+def main() -> int:
+    sandbox = Sandbox()
+    mode, name, target, args = parse_args(sys.argv[1:], sandbox.workspaces_dir, mux="herdr")
+    if sys.platform != "darwin":
+        raise ValueError("nono-herdr is supported only on macOS")
+    if mode == "list":
+        sandbox.list_workspaces()
+    elif mode == "remove":
+        sandbox.remove(target.resolve(strict=True))
+    elif mode == "stop":
+        target = target.resolve()
+        if not sandbox.stop(target):
+            print(f"No sandbox is running for {target}", file=sys.stderr)
+            return 1
+    else:
+        sandbox.open(target, mode, name, args)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(error, file=sys.stderr)
+        sys.exit(1)
