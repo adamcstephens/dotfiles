@@ -19,7 +19,11 @@ let
           enable = lib.mkEnableOption "this symlink" // {
             default = true;
           };
-          force = lib.mkEnableOption "overwriting an existing target";
+          force = lib.mkOption {
+            type = lib.types.nullOr lib.types.bool;
+            default = null;
+            description = "Override the default for overwriting an existing target.";
+          };
         };
       }
     );
@@ -37,6 +41,7 @@ let
   manifest = pkgs.writeText "smfh-files.json" (
     builtins.toJSON {
       version = 3;
+      clobber_by_default = true;
       files = entries;
     }
   );
@@ -70,9 +75,12 @@ in
         rows="$(${jq} --raw-output --slurp '
           (.[0].files | INDEX(.target)) as $old |
           (.[1].files | INDEX(.target)) as $new |
+          .[1].clobber_by_default as $default |
           ($old + $new) | keys[] as $target |
           { target: $target, previous: $old[$target].source, desired: $new[$target].source,
-            force: $new[$target].clobber }
+            force: (if $new[$target] == null then false
+                    elif $new[$target].clobber == null then $default
+                    else $new[$target].clobber end) }
         ' --compact-output "$oldManifest" ${manifest})" || return
         [[ -n "$rows" ]] || return 0
         while IFS= read -r row; do

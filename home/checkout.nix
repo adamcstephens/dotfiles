@@ -7,7 +7,8 @@ let
   linker = import ./smfh.nix;
   toHomeManager = lib.mapAttrs (
     _: file: {
-      inherit (file) source enable force;
+      inherit (file) source enable;
+      force = file.force == true;
     }
   );
 in
