@@ -3,6 +3,7 @@ import argparse
 import base64
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -20,7 +21,8 @@ def run_review(pr: str, args: list[str]) -> int:
     set_state("working", f"Reviewing PR {pr}")
     status = subprocess.run(command, check=False).returncode
     result = "completed" if status == 0 else f"failed (exit {status})"
-    set_state("done" if status == 0 else "error", f"Review of PR {pr} {result}")
+    failure_state = "blocked" if os.environ.get("HC_TERMINAL_ID") else "error"
+    set_state("done" if status == 0 else failure_state, f"Review of PR {pr} {result}")
     print(f"\nReview {result}. Press Enter to close.", end="", flush=True)
     sys.stdin.readline()
     return status if status >= 0 else 128 - status
@@ -99,6 +101,30 @@ return assert(rex.call("session.set_layer_state", {
             "--post-result",
             *args.args,
         ]
+    elif terminal := os.environ.get("HC_TERMINAL_ID"):
+        herdr = shutil.which("herdr-core") or shutil.which("hc")
+        if herdr is None:
+            print("Cannot launch Herdr review: herdr-core or hc not found on PATH", file=sys.stderr)
+            return 1
+        command = [
+            herdr,
+            "run",
+            "--bg",
+            "--rm",
+            "--no-notify",
+            "--parent",
+            terminal,
+            "--cwd",
+            os.getcwd(),
+            "--",
+            *worker,
+            pr,
+            "--no-shell",
+            "--post-result",
+            *args.args,
+        ]
+        env = os.environ | {"HC_SOCKET": os.environ["HC_TERMINAL_SOCKET"]}
+        return subprocess.run(command, check=False, env=env).returncode
     else:
         print("Unsupported mux environment", file=sys.stderr)
         return 1
