@@ -1,0 +1,9 @@
+{
+  "programs": {
+    "mux-review": {
+      "name": "Nixpkgs Review",
+      "icon": "icons/mux-review.svg",
+      "tint": false
+    }
+  }
+}
