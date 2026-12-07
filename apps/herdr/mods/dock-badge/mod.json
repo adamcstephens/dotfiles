@@ -1,0 +1,12 @@
+{
+  "place": "none",
+  "title": "Dock Badge",
+  "overlay": {
+    "kind": "window",
+    "key": "dock-badge",
+    "keep": true,
+    "frame": "none",
+    "width": 0,
+    "height": 0
+  }
+}

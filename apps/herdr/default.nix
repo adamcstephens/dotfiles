@@ -19,5 +19,8 @@
     "herdr-app/programs.json".source = dotlib.source "apps/herdr/programs.json";
     "herdr-app/settings.json".source = dotlib.source "apps/herdr/settings.json";
     "herdr-app/icons/mux-review.svg".source = dotlib.source "apps/herdr/icons/mux-review.svg";
+    "herdr-app/mods/dock-badge" = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+      source = dotlib.source "apps/herdr/mods/dock-badge";
+    };
   };
 }
