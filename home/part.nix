@@ -85,7 +85,6 @@ in
         inherit extraSpecialArgs;
 
         modules = standaloneModules ++ [
-          ../apps/rex
           inputs.epi.homeManagerModules.epi
           (
             { config, lib, ... }:

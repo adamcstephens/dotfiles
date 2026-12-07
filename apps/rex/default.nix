@@ -41,8 +41,9 @@ in
         ".ssh/conf.d/50-rex.conf".source =
           "${config.programs.rex.package}/share/rex/ssh_config.d/50-rex.conf";
       };
-
-      smfh.xdg.config.files."rex/init.lua".source = dotlib.source "apps/rex/init.lua";
     })
+    {
+      smfh.xdg.config.files."rex/init.lua".source = dotlib.source "apps/rex/init.lua";
+    }
   ];
 }
