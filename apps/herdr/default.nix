@@ -14,6 +14,7 @@
   smfh.xdg.config.files = lib.mkIf config.dotfiles.gui.enable {
     "herdr-app/themes/moonfly.json".source = dotlib.source "apps/herdr/moonfly.json";
     "herdr-app/mods/vcs-tui".source = dotlib.source "apps/herdr/mods/vcs-tui";
+    "herdr-app/mods/prj".source = dotlib.source "apps/herdr/mods/prj";
     "herdr-app/keys.json".source = dotlib.source "apps/herdr/keys.json";
   };
 }

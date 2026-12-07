@@ -16,7 +16,7 @@
     "cmd-[": "agent.prev",
     "cmd-shift-l": "layout.switch",
     "cmd-n": "space.new",
-    "cmd-p": "mod.open:picker",
+    "super-p": "mod.open:prj",
     "super-g": "mod.open:vcs-tui",
     "cmd-shift-p": "app.palette",
     "cmd-,": "app.settings",
