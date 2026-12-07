@@ -9,6 +9,7 @@
     ../apps/agents
     ../apps/atuin
     ../apps/epi
+    ../apps/herdr
     ../apps/ruff
     ../apps/tuios
     ../apps/zk
