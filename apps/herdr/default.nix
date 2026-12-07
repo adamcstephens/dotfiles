@@ -14,4 +14,10 @@
   smfh.xdg.config.files."herdr-app/themes/moonfly.json" = lib.mkIf config.dotfiles.gui.enable {
     source = dotlib.source "apps/herdr/moonfly.json";
   };
+
+  smfh.xdg.config.files."herdr-app/keys.json" =
+    lib.mkIf (config.dotfiles.gui.enable && pkgs.stdenv.hostPlatform.isDarwin)
+      {
+        source = dotlib.source "apps/herdr/keys.json";
+      };
 }
