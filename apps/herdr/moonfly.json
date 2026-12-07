@@ -1,7 +1,7 @@
 {
   "background": "#000000",
   "foreground": "#bdbdbd",
-  "selection": "#b2ceee",
+  "selection": "#28384a",
   "cursor": "#8e8e8e",
   "ansi": [
     "#323437", "#ff5d5d", "#8cc85f", "#e3c78a", "#80a0ff", "#cf87e8", "#79dac8", "#c6c6c6",
