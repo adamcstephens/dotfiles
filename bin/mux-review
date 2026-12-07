@@ -18,6 +18,9 @@ def run_review(pr: str, args: list[str]) -> int:
     command = ["direnv", "exec", ".", "nixpkgs-review", "pr", pr, *args]
     if sys.platform == "darwin":
         command.insert(0, "caffeinate")
+    if os.environ.get("HC_TERMINAL_ID") and not (os.environ.get("REX_BLOCK") or os.environ.get("TUIOS_SESSION")):
+        title_pr = "".join(char for char in pr if char.isprintable())
+        print(f"\033]2;Review PR {title_pr}\033\\", end="", flush=True)
     set_state("working", f"Reviewing PR {pr}")
     status = subprocess.run(command, check=False).returncode
     result = "completed" if status == 0 else f"failed (exit {status})"
@@ -106,6 +109,21 @@ return assert(rex.call("session.set_layer_state", {
         if herdr is None:
             print("Cannot launch Herdr review: herdr-core or hc not found on PATH", file=sys.stderr)
             return 1
+        env = os.environ | {"HC_SOCKET": os.environ["HC_TERMINAL_SOCKET"]}
+        parent = subprocess.run(
+            [herdr, "get", "--json", terminal],
+            check=False,
+            env=env,
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        if parent.returncode != 0:
+            return parent.returncode
+        space = (json.loads(parent.stdout).get("labels") or {}).get("herdr.space")
+        if not space:
+            print(f"Cannot launch Herdr review: terminal {terminal} has no herdr.space label", file=sys.stderr)
+            return 1
+        # A space label without a tab label makes Herdr allocate a fresh tab.
         command = [
             herdr,
             "run",
@@ -114,6 +132,8 @@ return assert(rex.call("session.set_layer_state", {
             "--no-notify",
             "--parent",
             terminal,
+            "--label",
+            f"herdr.space={space}",
             "--cwd",
             os.getcwd(),
             "--",
@@ -123,7 +143,6 @@ return assert(rex.call("session.set_layer_state", {
             "--post-result",
             *args.args,
         ]
-        env = os.environ | {"HC_SOCKET": os.environ["HC_TERMINAL_SOCKET"]}
         return subprocess.run(command, check=False, env=env).returncode
     else:
         print("Unsupported mux environment", file=sys.stderr)

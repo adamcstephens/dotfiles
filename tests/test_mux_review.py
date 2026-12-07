@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from importlib.machinery import SourceFileLoader
@@ -33,6 +34,8 @@ class ReviewTest(unittest.TestCase):
     def check_worker(self, backend, status, expected_status):
         output = io.StringIO()
         working = state_sequence("working", "Reviewing PR 123")
+        if backend == "HC_TERMINAL_ID":
+            working = "\033]2;Review PR 123\033\\" + working
         result = "completed" if status == 0 else f"failed (exit {status})"
         failure_state = "blocked" if backend == "HC_TERMINAL_ID" else "error"
         terminal = state_sequence("done" if status == 0 else failure_state, f"Review of PR 123 {result}")
@@ -61,6 +64,23 @@ class ReviewTest(unittest.TestCase):
         process.assert_called_once_with(
             ["direnv", "exec", ".", "nixpkgs-review", "pr", "123", "--no-shell"], check=False
         )
+
+    def test_herdr_worker_title_uses_normalized_pr_without_control_characters(self):
+        output = io.StringIO()
+        with (
+            patch.dict(os.environ, {"HC_TERMINAL_ID": "terminal:worker"}, clear=True),
+            patch.object(mux_review.sys, "platform", "linux"),
+            patch.object(
+                mux_review.sys,
+                "argv",
+                ["mux-review", "--worker", "https://github.com/NixOS/nixpkgs/pull/1\0332\n3\a"],
+            ),
+            patch.object(mux_review.subprocess, "run", return_value=Mock(returncode=0)),
+            patch.object(mux_review.sys, "stdin", io.StringIO("\n")),
+            redirect_stdout(output),
+        ):
+            self.assertEqual(mux_review.main(), 0)
+        self.assertEqual(output.getvalue().split("\033\\", 1)[0], "\033]2;Review PR 123")
 
     def test_worker_uses_caffeinate_on_darwin(self):
         with (
@@ -144,7 +164,7 @@ class ReviewTest(unittest.TestCase):
             check=False,
         )
 
-    def test_herdr_runs_in_background_on_the_callers_core(self):
+    def test_herdr_runs_in_a_new_background_tab_on_the_callers_core(self):
         cwd = "/work/nixpkgs checkout"
         launch_env = {
             "HC_TERMINAL_ID": "terminal:caller",
@@ -161,39 +181,91 @@ class ReviewTest(unittest.TestCase):
                 patch.object(mux_review.os, "getcwd", return_value=cwd),
                 patch.object(mux_review.sys, "argv", argv),
                 patch.object(mux_review.shutil, "which") as which,
-                patch.object(mux_review.subprocess, "run", return_value=Mock(returncode=7)) as process,
+                patch.object(mux_review.subprocess, "run") as process,
             ):
                 executable = f"/custom/bin/{name}"
                 which.side_effect = {name: executable}.get
+                process.side_effect = [
+                    Mock(
+                        returncode=0,
+                        stdout=json.dumps({"labels": {"herdr.space": "space:caller", "herdr.tab": "tab:caller"}}),
+                    ),
+                    Mock(returncode=7),
+                ]
                 self.assertEqual(mux_review.main(), 7)
                 self.assertEqual(dict(os.environ), launch_env)
                 lookups = [call("herdr-core")]
                 if name == "hc":
                     lookups.append(call("hc"))
                 self.assertEqual(which.call_args_list, lookups)
-                process.assert_called_once_with(
+                core_env = launch_env | {"HC_SOCKET": launch_env["HC_TERMINAL_SOCKET"]}
+                self.assertEqual(
+                    process.call_args_list,
                     [
-                        executable,
-                        "run",
-                        "--bg",
-                        "--rm",
-                        "--no-notify",
-                        "--parent",
-                        launch_env["HC_TERMINAL_ID"],
-                        "--cwd",
-                        cwd,
-                        "--",
-                        mux_review.sys.executable,
-                        str(SCRIPT.resolve()),
-                        "--worker",
-                        "123",
-                        "--no-shell",
-                        "--post-result",
-                        *forwarded,
+                        call(
+                            [executable, "get", "--json", launch_env["HC_TERMINAL_ID"]],
+                            check=False,
+                            env=core_env,
+                            stdout=subprocess.PIPE,
+                            text=True,
+                        ),
+                        call(
+                            [
+                                executable,
+                                "run",
+                                "--bg",
+                                "--rm",
+                                "--no-notify",
+                                "--parent",
+                                launch_env["HC_TERMINAL_ID"],
+                                "--label",
+                                "herdr.space=space:caller",
+                                "--cwd",
+                                cwd,
+                                "--",
+                                mux_review.sys.executable,
+                                str(SCRIPT.resolve()),
+                                "--worker",
+                                "123",
+                                "--no-shell",
+                                "--post-result",
+                                *forwarded,
+                            ],
+                            check=False,
+                            env=core_env,
+                        ),
                     ],
-                    check=False,
-                    env=launch_env | {"HC_SOCKET": launch_env["HC_TERMINAL_SOCKET"]},
                 )
+
+    def test_herdr_does_not_launch_without_a_space(self):
+        for metadata in ({}, {"labels": {"herdr.tab": "tab:caller"}}):
+            with self.subTest(metadata=metadata):
+                output = self.check_herdr_get_failure(Mock(returncode=0, stdout=json.dumps(metadata)), 1)
+                self.assertIn("herdr.space", output)
+
+    def test_herdr_propagates_failed_get_without_launching(self):
+        self.check_herdr_get_failure(Mock(returncode=29, stdout="not JSON"), 29)
+
+    def check_herdr_get_failure(self, get_result, expected_status):
+        output = io.StringIO()
+        executable = "/custom/bin/herdr-core"
+        env = {"HC_TERMINAL_ID": "terminal:caller", "HC_TERMINAL_SOCKET": "/tmp/herdr-caller.sock"}
+        with (
+            patch.dict(os.environ, env, clear=True),
+            patch.object(mux_review.sys, "argv", ["mux-review", "123"]),
+            patch.object(mux_review.shutil, "which", return_value=executable),
+            patch.object(mux_review.subprocess, "run", return_value=get_result) as process,
+            redirect_stderr(output),
+        ):
+            self.assertEqual(mux_review.main(), expected_status)
+        process.assert_called_once_with(
+            [executable, "get", "--json", env["HC_TERMINAL_ID"]],
+            check=False,
+            env=env | {"HC_SOCKET": env["HC_TERMINAL_SOCKET"]},
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        return output.getvalue()
 
     def test_herdr_reports_when_no_executable_is_available(self):
         output = io.StringIO()
