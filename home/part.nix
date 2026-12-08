@@ -71,6 +71,7 @@ in
 
         modules = standaloneModules ++ [
           {
+            dconf.enable = false;
             dotfiles.apps.paseo.daemon.enable = true;
             dotfiles.profile = "agents";
           }
