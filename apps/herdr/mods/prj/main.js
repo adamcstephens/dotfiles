@@ -15,7 +15,7 @@ export default class ProjectPicker extends View {
     this.overlay = props().overlay;
     this.focus = cx.focus_handle();
     this.scroll = ScrollHandle.new();
-    this.machine = "";
+    this.machine = spaces().find((space) => space.active)?.machine ?? "";
     this.hosts = [""];
     this.hostsLoading = true;
     this.projects = new Map();
