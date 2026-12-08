@@ -99,6 +99,11 @@ in
           if [[ -L "$target" ]]; then
             actual="$(readlink "$target")"
             if [[ "$actual" == "$previous" || "$actual" == "$desired" ]]; then
+              # smfh cannot verify an obsolete link once its source is gone.
+              if [[ -z "$desired" && ! -e "$previous" && ! -L "$previous" ]]; then
+                smfhHandoffTargets+=("$target")
+                smfhHandoffLinks+=("$actual")
+              fi
               continue
             fi
             if [[ -n "$desired" && -n "$oldFiles" && "$target" == "$HOME/"* &&
