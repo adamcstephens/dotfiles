@@ -5,6 +5,21 @@
   pkgs,
   ...
 }:
+let
+  tea-wrapped = pkgs.symlinkJoin {
+    name = "tea-wrapped";
+    paths = [ pkgs.tea ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram "$out/bin/tea" \
+        --set GITEA_INSTANCE_URL https://git.junco.dev \
+        --run ${lib.escapeShellArg ''
+          token=$(<${lib.escapeShellArg config.onenix.secrets.forgejo-token.path}) || exit 1
+          export GITEA_TOKEN="''${token:?empty Forgejo token}"
+        ''}
+    '';
+  };
+in
 {
   imports = [
     ../gh
@@ -18,7 +33,7 @@
     pkgs.lazygit
     (pkgs.writeShellScriptBin "lg" "exec ${lib.getExe pkgs.lazygit} $@")
     pkgs.forgejo-cli
-    pkgs.tea
+    (if config.onenix.enable then tea-wrapped else pkgs.tea)
   ];
 
   smfh.xdg.config.files = {
