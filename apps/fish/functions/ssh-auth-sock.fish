@@ -4,7 +4,11 @@ function find_ssh_agent --argument-names inherited
         return
     end
 
-    if not test -S "$inherited"; or string match --quiet '/tmp/tuios*/*.sock' "$inherited"
+    set --local platform (uname -s)
+    # A local Darwin login inherits Apple's socket, not an SSH-forwarded agent.
+    if test "$platform" = Darwin && test -z "$SSH_CONNECTION"
+        set inherited ""
+    else if not test -S "$inherited"; or string match --quiet '/tmp/tuios*/*.sock' "$inherited"
         set inherited ""
     else if test -n "$XDG_RUNTIME_DIR" && test "$inherited" = "$XDG_RUNTIME_DIR/ssh-agent"
         set inherited ""
@@ -18,8 +22,8 @@ function find_ssh_agent --argument-names inherited
     end
 
     set --local fallback
-    if test (uname -s) = Darwin
-        set fallback (launchctl getenv SSH_AUTH_SOCK)
+    if test "$platform" = Darwin
+        set fallback "$HOME/.ssh/openssh-agent.sock"
     else if test -n "$XDG_RUNTIME_DIR"
         for sock in "$XDG_RUNTIME_DIR/ssh-tpm-agent" "$XDG_RUNTIME_DIR/yubikey-agent/yubikey-agent.sock"
             if test -S "$sock"
