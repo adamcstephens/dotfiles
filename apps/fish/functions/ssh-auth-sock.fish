@@ -1,11 +1,10 @@
-function find_ssh_agent --argument-names alias_sock
+function find_ssh_agent --argument-names inherited
     if test -n "$TUIOS_SESSION" && test "$TUIOS_HOST" != "$hostname"
         tuios ssh-agent-path
         return
     end
 
-    set --local inherited "$SSH_AUTH_SOCK"
-    if not test -S "$inherited"; or test "$inherited" = "$alias_sock"; or string match --quiet '/tmp/tuios*/*.sock' "$inherited"
+    if not test -S "$inherited"; or string match --quiet '/tmp/tuios*/*.sock' "$inherited"
         set inherited ""
     else if test -n "$XDG_RUNTIME_DIR" && test "$inherited" = "$XDG_RUNTIME_DIR/ssh-agent"
         set inherited ""
@@ -44,24 +43,23 @@ function ssh-auth-sock --on-event=fish_preexec
         set alias_sock "$XDG_RUNTIME_DIR/ssh-auth.sock"
     end
 
+    # Remember the inherited candidate before replacing the public environment with our alias.
+    if test "$SSH_AUTH_SOCK" != "$alias_sock"
+        set --global __ssh_auth_sock_inherited "$SSH_AUTH_SOCK"
+    end
+    set --global --export SSH_AUTH_SOCK "$alias_sock"
+
     if set --query NONO_CAP_FILE
-        set --global --export SSH_AUTH_SOCK "$alias_sock"
         return
     end
 
-    set --local sock (find_ssh_agent "$alias_sock")
+    set --local sock (find_ssh_agent "$__ssh_auth_sock_inherited")
     if not test -S "$sock" || test "$sock" = "$alias_sock"
-        set --global --erase SSH_AUTH_SOCK
         return
     end
 
     if test "$(readlink "$alias_sock")" != "$sock"
         ln -svf "$sock" "$alias_sock"; or return
-    end
-
-    # Keep an inherited agent visible to the next invocation instead of replacing it with our alias.
-    if test "$sock" != "$SSH_AUTH_SOCK"
-        set --global --export SSH_AUTH_SOCK "$alias_sock"
     end
 
     # Keys can change without the socket changing. Preserve the file if the agent has no keys.
