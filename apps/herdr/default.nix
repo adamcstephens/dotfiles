@@ -6,10 +6,24 @@
   pkgs,
   ...
 }:
+let
+  herdrPackages = inputs.nixos-unstable-small.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+in
 {
-  home.packages = lib.optionals config.dotfiles.gui.enable [
-    inputs.nixos-unstable-small.legacyPackages.${pkgs.stdenv.hostPlatform.system}.herdr-desktop
-  ];
+  home.packages =
+    lib.optionals config.dotfiles.gui.enable [ herdrPackages.herdr-desktop ]
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ herdrPackages.herdr-core ];
+
+  systemd.user.services.herdr-core = {
+    Unit.Description = "Herdr Core";
+    Service = {
+      Type = "simple";
+      ExecStart = "${lib.getExe' herdrPackages.herdr-core "herdr-core"} serve";
+      KillMode = "process";
+      Restart = "on-failure";
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
 
   smfh.xdg.config.files = lib.mkIf config.dotfiles.gui.enable {
     "herdr-app/themes/moonfly.json".source = dotlib.source "apps/herdr/moonfly.json";
