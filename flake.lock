@@ -385,19 +385,6 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1789632929,
-        "narHash": "sha256-j08lBbqaYwjsW0xy6Dh4MNZpQ/oSvLU1MLAo38OXphM=",
-        "rev": "a32edd7654519351e48e80372a928df336394670",
-        "type": "tarball",
-        "url": "https://releases.nixos.org/nixpkgs/nixpkgs-26.11pre1075288.a32edd765451/nixexprs.tar.xz"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.xz"
-      }
-    },
-    "nixpkgs_4": {
-      "locked": {
         "lastModified": 1795234589,
         "narHash": "sha256-pAEASBc6wof0S58XcSEdZoQ2iFQDkCnZwH+wFLrkd1Q=",
         "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
@@ -445,21 +432,6 @@
         "url": "https://tangled.org/adam.robins.wtf/profile-parts"
       }
     },
-    "rex": {
-      "inputs": {
-        "nixpkgs": "nixpkgs_3"
-      },
-      "locked": {
-        "lastModified": 1796314905,
-        "narHash": "sha256-XsMHbwTwIsvGv53ffvOh1uXjt6u3FiDJWQxrCCQEXO0=",
-        "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/stable/1.0.1.tar.gz"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/stable.tar.gz"
-      }
-    },
     "root": {
       "inputs": {
         "epi": "epi",
@@ -475,7 +447,6 @@
         "nixpkgs-unstable": "nixpkgs-unstable",
         "onenix": "onenix",
         "profile-parts": "profile-parts",
-        "rex": "rex",
         "sower": "sower"
       }
     },
@@ -483,7 +454,7 @@
       "inputs": {
         "crane": "crane_2",
         "flake-parts": "flake-parts_5",
-        "nixpkgs": "nixpkgs_4"
+        "nixpkgs": "nixpkgs_3"
       },
       "locked": {
         "lastModified": 1795495061,

@@ -18,7 +18,6 @@
     users.adam = {
       imports = [
         ../../home/darwin.nix
-        ../../apps/rex
       ];
 
       dotfiles.apps.paseo = {

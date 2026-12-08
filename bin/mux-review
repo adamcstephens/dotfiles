@@ -18,7 +18,7 @@ def run_review(pr: str, args: list[str]) -> int:
     command = ["direnv", "exec", ".", "nixpkgs-review", "pr", pr, *args]
     if sys.platform == "darwin":
         command.insert(0, "caffeinate")
-    if os.environ.get("HC_TERMINAL_ID") and not (os.environ.get("REX_BLOCK") or os.environ.get("TUIOS_SESSION")):
+    if os.environ.get("HC_TERMINAL_ID") and not os.environ.get("TUIOS_SESSION"):
         title_pr = "".join(char for char in pr if char.isprintable())
         print(f"\033]2;Review PR {title_pr}\033\\", end="", flush=True)
     set_state("working", f"Reviewing PR {pr}")
@@ -43,54 +43,7 @@ def main() -> int:
         return run_review(pr, args.args)
 
     worker = [sys.executable, str(Path(__file__).resolve()), "--worker"]
-    if block := os.environ.get("REX_BLOCK"):
-        command = [
-            "rex",
-            "do",
-            "--session",
-            block,
-            "--block",
-            block,
-            "--eval",
-            """
-local origin = assert(rex.session.describe_block({ block_id = rex.block_id }))
-local layer = assert(rex.session.new_layer({
-  window_id = origin.block.window_id,
-  bounds = { 0.05, 0.05, 0.9, 0.9 },
-  focus = false,
-  layout = rex.layout.block({
-    flavor = "com.superlogical.terminal.shell",
-    label = rex.args.label,
-    options = { command = rex.args.command, cwd = rex.args.cwd },
-  }),
-}))
-return assert(rex.call("session.set_layer_state", {
-  session_id = rex.session_id,
-  layer_id = layer.layer_id,
-  state = "minimized",
-}))
-""",
-            "--args",
-            json.dumps(
-                {
-                    "label": f"review-{pr}",
-                    "cwd": os.getcwd(),
-                    "command": [
-                        "sh",
-                        "-c",
-                        'origin=$1; shift; "$@"; status=$?; rex block focus --session "$origin" "$origin"; exit "$status"',
-                        "sh",
-                        block,
-                        *worker,
-                        pr,
-                        "--no-shell",
-                        "--post-result",
-                        *args.args,
-                    ],
-                }
-            ),
-        ]
-    elif os.environ.get("TUIOS_SESSION"):
+    if os.environ.get("TUIOS_SESSION"):
         command = [
             "tuios",
             "new-window",

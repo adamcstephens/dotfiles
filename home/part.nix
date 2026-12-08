@@ -39,7 +39,6 @@ let
 
   standaloneModules = [
     user
-    ../apps/rex
     ./core.nix
     ./dev.nix
     ./linux-gui.nix
@@ -54,7 +53,6 @@ in
         home-manager.users.adam.imports = [
           ./dev.nix
           ../apps/paseo
-          ../apps/rex
           {
             dotfiles.apps.paseo.daemon.enable = true;
           }

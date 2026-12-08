@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 
-def parse_args(args: list[str], workspaces_dir: Path, *, mux: str = "rex") -> tuple[str, str | None, Path, list[str]]:
+def parse_args(args: list[str], workspaces_dir: Path, *, mux: str) -> tuple[str, str | None, Path, list[str]]:
     def workspace_name(value: str) -> str:
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", value):
             raise argparse.ArgumentTypeError(
