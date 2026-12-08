@@ -1,76 +1,72 @@
-function find_ssh_agent
-    set --local discovered_sock $SSH_AUTH_SOCK
-    # Previous invocations export our symlink; inspect its target rather than the alias.
-    if test "$discovered_sock" = "$argv[1]"
-        set discovered_sock (readlink "$argv[1]")
+function find_ssh_agent --argument-names alias_sock
+    if test -n "$TUIOS_SESSION" && test "$TUIOS_HOST" != "$hostname"
+        tuios ssh-agent-path
+        return
     end
 
-    function find_allowed_socket
-        set --local allowlist
-        if test -n "$XDG_RUNTIME_DIR"
-            set --append allowlist "$XDG_RUNTIME_DIR/ssh-tpm-agent" "$XDG_RUNTIME_DIR/yubikey-agent/yubikey-agent.sock"
-        end
-        set --append allowlist "$HOME/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh"
+    set --local inherited "$SSH_AUTH_SOCK"
+    if not test -S "$inherited"; or test "$inherited" = "$alias_sock"; or string match --quiet '/tmp/tuios*/*.sock' "$inherited"
+        set inherited ""
+    else if test -n "$XDG_RUNTIME_DIR" && test "$inherited" = "$XDG_RUNTIME_DIR/ssh-agent"
+        set inherited ""
+    end
 
-        for allowed in $allowlist
-            if test -S $allowed
-                echo $allowed
-                return
+    if test -n "$inherited"
+        if test -z "$TUIOS_SESSION"; or test -z "$XDG_RUNTIME_DIR"; or not string match --quiet "$XDG_RUNTIME_DIR/tuios/*.sock" "$inherited"
+            printf '%s\n' "$inherited"
+            return
+        end
+    end
+
+    set --local fallback
+    if test (uname -s) = Darwin
+        set fallback (launchctl getenv SSH_AUTH_SOCK)
+    else if test -n "$XDG_RUNTIME_DIR"
+        for sock in "$XDG_RUNTIME_DIR/ssh-tpm-agent" "$XDG_RUNTIME_DIR/yubikey-agent/yubikey-agent.sock"
+            if test -S "$sock"
+                set fallback "$sock"
+                break
             end
         end
     end
 
-    set --local denylist '/var/run/com.apple.launchd.*/Listeners' '/tmp/tuios*/*.sock' "$XDG_RUNTIME_DIR/ssh-agent"
-    if test -n "$TUIOS_SESSION" \
-            && string match --quiet "$XDG_RUNTIME_DIR/tuios/*.sock" "$discovered_sock" \
-            && test "$(readlink -f "$discovered_sock")" = "$(find_allowed_socket)"
-        set --append denylist "$XDG_RUNTIME_DIR/tuios/*.sock"
+    # Keep a real forwarded agent, but not a wrapper around our local agent.
+    if test -n "$inherited" && test "$(readlink -f "$inherited")" != "$fallback"
+        printf '%s\n' "$inherited"
+    else if test -S "$fallback"
+        printf '%s\n' "$fallback"
     end
-    for denied in $denylist
-        if string match --quiet $denied "$discovered_sock"
-            set discovered_sock (find_allowed_socket)
-            break
-        end
-    end
-
-    echo $discovered_sock
 end
 
-function ssh-auth-sock --on-event="fish_preexec"
-    set --local SIGNING_KEY_FILE "$HOME/.ssh/signing-key.pub"
-    set --local WELL_KNOWN_SOCK $HOME/.ssh/ssh-auth.sock
-    set --local DISCOVERED_SOCK ""
-
-    if [ ! -z "$XDG_RUNTIME_DIR" ]
-        set WELL_KNOWN_SOCK $XDG_RUNTIME_DIR/ssh-auth.sock
+function ssh-auth-sock --on-event=fish_preexec
+    set --local alias_sock "$HOME/.ssh/ssh-auth.sock"
+    if test -n "$XDG_RUNTIME_DIR"
+        set alias_sock "$XDG_RUNTIME_DIR/ssh-auth.sock"
     end
 
-    # assume nono cannot update these files and that well-known is authoritative
     if set --query NONO_CAP_FILE
-        set --export SSH_AUTH_SOCK "$WELL_KNOWN_SOCK"
+        set --global --export SSH_AUTH_SOCK "$alias_sock"
         return
     end
 
-    if test -n "$TUIOS_SESSION" && test "$TUIOS_HOST" != "$hostname"
-        set DISCOVERED_SOCK (tuios ssh-agent-path)
-    else
-        set DISCOVERED_SOCK (find_ssh_agent "$WELL_KNOWN_SOCK")
-    end
-
-    if test -S "$DISCOVERED_SOCK"; and test "$(readlink "$WELL_KNOWN_SOCK")" != "$DISCOVERED_SOCK"
-        ln -svf "$DISCOVERED_SOCK" "$WELL_KNOWN_SOCK"
-    end
-
-    # ssh-add must query the selected agent, not the socket we just replaced.
-    set --export SSH_AUTH_SOCK "$WELL_KNOWN_SOCK"
-
-    if not test -S "$SSH_AUTH_SOCK"
+    set --local sock (find_ssh_agent "$alias_sock")
+    if not test -S "$sock" || test "$sock" = "$alias_sock"
+        set --global --erase SSH_AUTH_SOCK
         return
+    end
+
+    if test "$(readlink "$alias_sock")" != "$sock"
+        ln -svf "$sock" "$alias_sock"; or return
+    end
+
+    # Keep an inherited agent visible to the next invocation instead of replacing it with our alias.
+    if test "$sock" != "$SSH_AUTH_SOCK"
+        set --global --export SSH_AUTH_SOCK "$alias_sock"
     end
 
     # Keys can change without the socket changing. Preserve the file if the agent has no keys.
     set --local signing_keys (ssh-add -L)
     if test $status -eq 0; and test (count $signing_keys) -gt 0
-        printf '%s\n' "$signing_keys[1]" >"$SIGNING_KEY_FILE"
+        printf '%s\n' "$signing_keys[1]" >"$HOME/.ssh/signing-key.pub"
     end
 end
