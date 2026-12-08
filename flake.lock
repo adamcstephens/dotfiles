@@ -404,11 +404,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795407227,
-        "narHash": "sha256-7K3z7FIQZizVXb++Ho6C5hoziecxxOH1wyqcobx8xRY=",
+        "lastModified": 1796754791,
+        "narHash": "sha256-6a57hubPTCLv6+3P6Yv6OFEAAxPypAxwGN7/FikJ1+E=",
         "ref": "refs/heads/main",
-        "rev": "6a465a863fad49ffcca2d0653577cbcda7efffab",
-        "revCount": 30,
+        "rev": "a06351e0badcd82dbcd6f87f804635fc4bc2b6cf",
+        "revCount": 32,
         "type": "git",
         "url": "https://tangled.org/adam.robins.wtf/onenix"
       },
