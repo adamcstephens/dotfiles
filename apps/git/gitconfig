@@ -67,6 +67,7 @@ defaultKeyCommand = sh -c '$HOME/.dotfiles/bin/git-ssh-key.sh'
 [include]
 path = config.delta
 path = local.config
+path = config.forgejo
 
 [init]
 defaultBranch = main
@@ -111,6 +112,3 @@ helper = !gh auth git-credential
 [credential "https://gist.github.com"]
 helper =
 helper = !gh auth git-credential
-[credential "https://git.junco.dev"]
-helper =
-helper = !tea login helper
