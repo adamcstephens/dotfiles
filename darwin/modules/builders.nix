@@ -31,7 +31,7 @@ in
         buildMachines = [
           {
             protocol = "ssh-ng";
-            hostName = "leaf.tl.robins.wtf";
+            hostName = "branch.tl.robins.wtf";
             maxJobs = 8;
             sshUser = "builder";
             supportedFeatures = [
@@ -76,9 +76,9 @@ in
         };
       };
 
-      environment.etc."ssh/ssh_config.d/100-leaf.conf" = {
+      environment.etc."ssh/ssh_config.d/100-branch.conf" = {
         text = ''
-          Host leaf.v.robins.wtf
+          Host branch.v.robins.wtf
               ControlMaster auto
               ControlPath ~/.ssh/%r@%h-%p
               ControlPersist 600
