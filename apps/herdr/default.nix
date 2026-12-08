@@ -8,11 +8,22 @@
 }:
 let
   herdrPackages = inputs.nixos-unstable-small.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+  herdrConnect = pkgs.writeShellScriptBin "herdr-core" ''
+    alias_sock="$XDG_RUNTIME_DIR/ssh-auth.sock"
+    if [[ $1 == connect && -n $SSH_CONNECTION && -n $XDG_RUNTIME_DIR &&
+          -S $SSH_AUTH_SOCK && $SSH_AUTH_SOCK != "$alias_sock" ]]; then
+      ${lib.getExe' pkgs.coreutils "ln"} --symbolic --force --no-target-directory -- "$SSH_AUTH_SOCK" "$alias_sock"
+    fi
+    exec ${lib.getExe' herdrPackages.herdr-core "herdr-core"} "$@"
+  '';
 in
 {
   home.packages =
     lib.optionals config.dotfiles.gui.enable [ herdrPackages.herdr-desktop ]
-    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ herdrPackages.herdr-core ];
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+      herdrPackages.herdr-core
+      (lib.hiPrio herdrConnect)
+    ];
 
   systemd.user.services.herdr-core = {
     Unit.Description = "Herdr Core";
