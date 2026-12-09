@@ -1,3 +1,4 @@
+bind_ai_resume = false
 enter_accept = false
 filter_mode = "directory"
 inline_height = 30
