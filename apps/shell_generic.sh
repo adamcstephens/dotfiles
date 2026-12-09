@@ -27,10 +27,13 @@ if [ -e "${XDG_CONFIG_HOME:-$HOME/.config}/home-manager/session-env.sh" ]; then
   . "${XDG_CONFIG_HOME:-$HOME/.config}/home-manager/session-env.sh"
 fi
 
-# ssh
-if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
-  SSH_AUTH_SOCK="$HOME/.ssh/ssh-auth.sock"
-else
-  SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-auth.sock"
+# A TUIOS pane consumes the relay; the attach or federation transport owns
+# its registration. Never publish the pane's mutable TUIOS proxy as an agent.
+_ssh_stable="${XDG_RUNTIME_DIR:-$HOME/.ssh}/ssh-auth.sock"
+if [[ -z ${NONO_CAP_FILE+x} && -z ${TUIOS_SESSION:-} && -z ${TUIOS_PANE_HOSTED:-} &&
+      -S ${SSH_AUTH_SOCK:-} && $SSH_AUTH_SOCK != "$_ssh_stable" &&
+      ( -n ${SSH_CONNECTION:-} || $OSTYPE != darwin* ) ]]; then
+  command ssh-agent-relay register --owner "$$" "$SSH_AUTH_SOCK" </dev/null 2>/dev/null || :
 fi
-export SSH_AUTH_SOCK
+export SSH_AUTH_SOCK="$_ssh_stable"
+unset _ssh_stable

@@ -1,6 +1,7 @@
 {
   config,
   dotlib,
+  flake,
   inputs,
   lib,
   pkgs,
@@ -8,22 +9,24 @@
 }:
 let
   herdrPackages = inputs.nixos-unstable-small.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+  relay = flake.packages.${pkgs.stdenv.hostPlatform.system}.ssh-agent-relay;
   herdrConnect = pkgs.writeShellScriptBin "herdr-core" ''
-    alias_sock="$XDG_RUNTIME_DIR/ssh-auth.sock"
-    if [[ $1 == connect && -n $SSH_CONNECTION && -n $XDG_RUNTIME_DIR &&
-          -S $SSH_AUTH_SOCK && $SSH_AUTH_SOCK != "$alias_sock" ]]; then
-      ${lib.getExe' pkgs.coreutils "ln"} --symbolic --force --no-target-directory -- "$SSH_AUTH_SOCK" "$alias_sock"
+    if [[ $1 == connect && -n $SSH_CONNECTION && ! -v NONO_CAP_FILE && -S $SSH_AUTH_SOCK ]]; then
+      stable="''${XDG_RUNTIME_DIR:-$HOME/.ssh}/ssh-auth.sock"
+      if [[ $SSH_AUTH_SOCK != "$stable" ]] &&
+         ${lib.getExe relay} register --owner "$$" "$SSH_AUTH_SOCK" </dev/null 2>/dev/null; then
+        export SSH_AUTH_SOCK="$stable"
+      fi
     fi
     exec ${lib.getExe' herdrPackages.herdr-core "herdr-core"} "$@"
   '';
 in
 {
-  home.packages =
-    lib.optionals config.dotfiles.gui.enable [ herdrPackages.herdr-desktop ]
-    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-      herdrPackages.herdr-core
-      (lib.hiPrio herdrConnect)
-    ];
+  home.packages = [
+    herdrPackages.herdr-core
+    (lib.hiPrio herdrConnect)
+  ]
+  ++ lib.optional config.dotfiles.gui.enable herdrPackages.herdr-desktop;
 
   systemd.user.services.herdr-core = {
     Unit.Description = "Herdr Core";

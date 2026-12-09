@@ -1,12 +1,14 @@
 {
   config,
   dotlib,
+  flake,
   lib,
   pkgs,
   ...
 }:
 let
   cfg = config.dotfiles.apps.ssh;
+  relay = flake.packages.${pkgs.stdenv.hostPlatform.system}.ssh-agent-relay;
 in
 {
   options.dotfiles.apps.ssh = {
@@ -16,12 +18,21 @@ in
 
   config = lib.mkMerge [
     {
-      home.packages = lib.optionals cfg.tpm.enable [ pkgs.ssh-tpm-agent ];
+      home.packages = [ relay ] ++ lib.optionals cfg.tpm.enable [ pkgs.ssh-tpm-agent ];
 
       smfh.files.".ssh/config".source = dotlib.source "apps/ssh/dotfiles.config";
     }
     (lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       systemd.user.services = {
+        ssh-agent-relay = {
+          Unit.Description = "SSH agent relay";
+          Install.WantedBy = [ "default.target" ];
+          Service = {
+            ExecStart = "${lib.getExe relay} serve";
+            Restart = "on-failure";
+          };
+        };
+
         ssh-agent = lib.mkIf cfg.agent.askpass.enable {
           Install.WantedBy = lib.mkForce [ "graphical-session.target" ];
           Service.Environment = [
@@ -51,6 +62,19 @@ in
             RestartSec = 3;
             Restart = "on-abort";
           };
+        };
+      };
+    })
+    (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+      launchd.agents.ssh-agent-relay = {
+        enable = true;
+        config = {
+          ProgramArguments = [
+            (lib.getExe relay)
+            "serve"
+          ];
+          RunAtLoad = true;
+          KeepAlive = true;
         };
       };
     })

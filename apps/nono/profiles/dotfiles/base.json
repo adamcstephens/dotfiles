@@ -8,6 +8,9 @@
     "access": "readwrite"
   },
   "filesystem": {
+    "deny": [
+      { "path": "$XDG_RUNTIME_DIR/ssh-agent-relay.control.lock", "when": "linux" }
+    ],
     "read_file": [
       "$HOME/.ssh/known_hosts",
       "$HOME/.config/gh/config.yml",

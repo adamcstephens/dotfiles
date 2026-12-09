@@ -1,16 +1,14 @@
 #!/usr/bin/env bash
 
-TUIOS_AGENT=$(tuios ssh-agent-path)
+# after-attach is a client-side `sh -c` hook. config.toml execs this script,
+# so PPID is the attached client, not an intermediate shell or the daemon.
+[[ -z ${NONO_CAP_FILE+x} && -n $SSH_CONNECTION && -n $TUIOS_SESSION_ID &&
+   -z $TUIOS_SESSION && -S $SSH_AUTH_SOCK ]] || exit 0
+stable="${XDG_RUNTIME_DIR:-$HOME/.ssh}/ssh-auth.sock"
+[[ ! $SSH_AUTH_SOCK -ef $stable ]] || exit 0
 
-if [ -z "$XDG_RUNTIME_DIR" ]; then
-  sockfile="$HOME/.ssh/ssh-auth.sock"
-else
-  sockfile="$XDG_RUNTIME_DIR/ssh-auth.sock"
-fi
-
-if [ -S "$TUIOS_AGENT" ] && [ "$(readlink -f "$sockfile")" != "$TUIOS_AGENT" ]; then
-  ln -sf "$TUIOS_AGENT" "$sockfile"
-  SSH_AUTH_SOCK="$sockfile" ssh-add -L | head --lines=1 >"$HOME"/.ssh/signing-key.pub
-fi
-
-touch /tmp/testfile
+# Do not promote another attached client's agent or the daemon fallback.
+# The link is mutable; this registration belongs to this client's socket.
+link=$(tuios ssh-agent-path --session "$TUIOS_SESSION_ID" 2>/dev/null) || exit 0
+[[ $link -ef $SSH_AUTH_SOCK ]] || exit 0
+exec ssh-agent-relay register --owner "$PPID" "$SSH_AUTH_SOCK" </dev/null

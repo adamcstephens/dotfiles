@@ -559,4 +559,4 @@ left = ["workspaces", "tape"]
 enabled = true
 
 [hooks]
-after-attach = "~/.dotfiles/apps/tuios/hooks/after-attach.sh"
+after-attach = "exec ~/.dotfiles/apps/tuios/hooks/after-attach.sh"

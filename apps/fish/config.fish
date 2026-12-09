@@ -76,7 +76,6 @@ status is-interactive; and begin
     set --universal __done_notification_urgency_level_failure normal
     set --universal fish_greeting
 
-    source $HOME/.config/fish/functions/ssh-auth-sock.fish
     ssh-auth-sock
     source $HOME/.config/fish/functions/_smart-splits.fish
 

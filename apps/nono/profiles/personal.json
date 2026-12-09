@@ -35,12 +35,14 @@
     "read_file": ["~/.bashrc"],
     "unix_socket": [
       "~/.local/share/atuin/atuin.sock",
-      "/Users/adam/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh"
+      { "path": "~/.ssh/ssh-auth.sock", "when": "macos" },
+      { "path": "$XDG_RUNTIME_DIR/ssh-auth.sock", "when": "linux" }
     ],
     "bypass_protection": [
       "~/.dotfiles/apps/zsh/zshrc",
       "~/.config/fish",
-      "~/.ssh/signing-key.pub"
+      "~/.ssh/signing-key.pub",
+      { "path": "~/.ssh/ssh-auth.sock", "when": "macos" }
     ],
     "suppress_save_prompt": ["~/Applications", "~/projects", "~/tmp"]
   }

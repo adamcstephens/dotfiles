@@ -41,6 +41,8 @@
     };
   };
 
+  launchd.user.envVariables.SSH_AUTH_SOCK = "${config.users.users.adam.home}/.ssh/ssh-auth.sock";
+
   system.primaryUser = "adam";
 
   users.users.adam = {
