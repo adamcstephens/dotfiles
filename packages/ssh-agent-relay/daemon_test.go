@@ -42,6 +42,9 @@ func lease(t *testing.T, r *registry, path string, wantAccepted bool) func() {
 		server.Close()
 		close(done)
 	}()
+	if err := readRegistrationAck(client); err != nil {
+		t.Fatal(err)
+	}
 	request, err := json.Marshal(registration{Token: "test-token", Path: path})
 	if err != nil {
 		t.Fatal(err)

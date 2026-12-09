@@ -34,9 +34,6 @@ func TestRegisterOwner(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer l.Close()
-	if err := os.WriteFile(p.control+".lock", []byte("secret"), 0600); err != nil {
-		t.Fatal(err)
-	}
 	provider := filepath.Join(dir, "forwarded")
 	socketAt(t, provider)
 	alias := filepath.Join(dir, "alias")
@@ -74,6 +71,13 @@ func TestRegisterOwner(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close()
+	// A cold connection is queued before the daemon creates its token.
+	if err := os.WriteFile(p.control+".lock", []byte("secret"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Write([]byte{1}); err != nil {
+		t.Fatal(err)
+	}
 	var reg registration
 	line, err := bufio.NewReader(c).ReadBytes('\n')
 	if err != nil {

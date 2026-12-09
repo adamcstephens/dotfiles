@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -66,9 +67,17 @@ func register(args []string, controlPath string) error {
 		}
 	}
 
-	deadline := time.Now().Add(time.Second)
+	deadline := time.Now().Add(2 * time.Second)
 	dialer := net.Dialer{Deadline: deadline}
 	c, err := dialer.Dial("unix", controlPath)
+	if runtime.GOOS == "linux" && errors.Is(err, os.ErrNotExist) {
+		ctx, cancel := context.WithDeadline(context.Background(), deadline)
+		defer cancel()
+		if err := exec.CommandContext(ctx, "systemctl", "--user", "start", "ssh-agent-relay.socket").Run(); err != nil {
+			return fmt.Errorf("starting ssh-agent-relay.socket: %w", err)
+		}
+		c, err = dialer.Dial("unix", controlPath)
+	}
 	if err != nil {
 		return err
 	}

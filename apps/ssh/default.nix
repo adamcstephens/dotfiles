@@ -23,10 +23,26 @@ in
       smfh.files.".ssh/config".source = dotlib.source "apps/ssh/dotfiles.config";
     }
     (lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+      systemd.user.sockets.ssh-agent-relay = {
+        Unit.Description = "SSH agent relay sockets";
+        Socket = {
+          ListenStream = [
+            "%t/ssh-auth.sock"
+            "%t/ssh-agent-relay.control"
+          ];
+          Accept = false;
+          SocketMode = "0600";
+          RemoveOnStop = true;
+        };
+        Install.WantedBy = [ "sockets.target" ];
+      };
+
       systemd.user.services = {
         ssh-agent-relay = {
-          Unit.Description = "SSH agent relay";
-          Install.WantedBy = [ "default.target" ];
+          Unit = {
+            Description = "SSH agent relay";
+            Requires = [ "ssh-agent-relay.socket" ];
+          };
           Service = {
             ExecStart = "${lib.getExe relay} serve";
             Restart = "on-failure";

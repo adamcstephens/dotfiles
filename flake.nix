@@ -61,6 +61,13 @@
             program = "${inputs.home-manager.packages.${system}.home-manager}/bin/home-manager";
           };
 
+          checks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+            ssh-agent-relay = import ./tests/ssh-agent-relay.nix {
+              inherit pkgs;
+              flake = inputs.self;
+            };
+          };
+
           packages =
             let
               ocamlPackages = pkgs.ocaml-ng.ocamlPackages_latest;

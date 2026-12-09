@@ -10,6 +10,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"syscall"
 	"time"
 )
@@ -86,6 +87,22 @@ func listen(path string, migrateAlias bool) (*net.UnixListener, error) {
 	return net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
 }
 
+func systemdListener(fd uintptr, path string) (*net.UnixListener, error) {
+	f := os.NewFile(fd, path)
+	defer f.Close()
+	l, err := net.FileListener(f)
+	if err != nil {
+		return nil, err
+	}
+	// Never serve the registration protocol on the public agent socket.
+	u, ok := l.(*net.UnixListener)
+	if !ok || u.Addr().Network() != "unix" || u.Addr().String() != path {
+		l.Close()
+		return nil, fmt.Errorf("unexpected listener on fd %d: want %s", fd, path)
+	}
+	return u, nil
+}
+
 func serve(ctx context.Context, p paths) error {
 	if err := os.MkdirAll(filepath.Dir(p.signingKey), 0700); err != nil {
 		return err
@@ -106,12 +123,21 @@ func serve(ctx context.Context, p paths) error {
 	if err := lock.Truncate(int64(len(token))); err != nil {
 		return err
 	}
-	control, err := listen(p.control, false)
+	open := func(_ uintptr, path string) (*net.UnixListener, error) {
+		return listen(path, path == p.agent)
+	}
+	if runtime.GOOS == "linux" {
+		if os.Getenv("LISTEN_PID") != strconv.Itoa(os.Getpid()) || os.Getenv("LISTEN_FDS") != "2" {
+			return errors.New("expected two listeners from ssh-agent-relay.socket")
+		}
+		open = systemdListener
+	}
+	control, err := open(4, p.control)
 	if err != nil {
 		return err
 	}
 	defer control.Close()
-	agent, err := listen(p.agent, true)
+	agent, err := open(3, p.agent)
 	if err != nil {
 		return err
 	}

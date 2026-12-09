@@ -20,6 +20,10 @@ type registration struct {
 }
 
 func sendRegistration(c net.Conn, controlPath, providerPath string) error {
+	// A socket-activated connection can precede creation of this daemon's token.
+	if err := readRegistrationAck(c); err != nil {
+		return err
+	}
 	token, err := os.ReadFile(controlPath + ".lock")
 	if err != nil {
 		return err
@@ -49,6 +53,9 @@ func (r *registry) notify() {
 func (r *registry) register(c net.Conn) {
 	var req registration
 	c.SetDeadline(time.Now().Add(time.Second))
+	if _, err := c.Write([]byte{1}); err != nil {
+		return
+	}
 	line, err := bufio.NewReaderSize(c, 4096).ReadSlice('\n')
 	if err != nil || json.Unmarshal(line, &req) != nil ||
 		subtle.ConstantTimeCompare([]byte(req.Token), []byte(r.token)) != 1 ||
