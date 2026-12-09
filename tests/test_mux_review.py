@@ -31,17 +31,27 @@ class ReviewTest(unittest.TestCase):
                 with self.subTest(backend=backend, status=status):
                     self.check_worker(backend, status, expected_status)
 
+    def test_worker_reports_cancellation_and_waits_for_enter(self):
+        for backend in ("TUIOS_SESSION", "HC_TERMINAL_ID"):
+            with self.subTest(backend=backend):
+                self.check_worker(backend, KeyboardInterrupt(), 130)
+
     def check_worker(self, backend, status, expected_status):
         output = io.StringIO()
         working = state_sequence("working", "Reviewing PR 123")
         if backend == "HC_TERMINAL_ID":
             working = "\033]2;Review PR 123\033\\" + working
-        result = "completed" if status == 0 else f"failed (exit {status})"
+        if isinstance(status, KeyboardInterrupt):
+            result = "cancelled"
+        else:
+            result = "completed" if status == 0 else f"failed (exit {status})"
         failure_state = "blocked" if backend == "HC_TERMINAL_ID" else "error"
         terminal = state_sequence("done" if status == 0 else failure_state, f"Review of PR 123 {result}")
 
         def run(command, *, check):
             self.assertEqual(output.getvalue(), working)
+            if isinstance(status, KeyboardInterrupt):
+                raise status
             return Mock(returncode=status)
 
         def close():
@@ -93,7 +103,6 @@ class ReviewTest(unittest.TestCase):
         process.assert_called_once_with(
             ["caffeinate", "direnv", "exec", ".", "nixpkgs-review", "pr", "123"], check=False
         )
-
 
     def test_tuios_keeps_worker_arguments_and_launcher_status(self):
         with (

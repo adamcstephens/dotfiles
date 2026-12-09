@@ -22,8 +22,13 @@ def run_review(pr: str, args: list[str]) -> int:
         title_pr = "".join(char for char in pr if char.isprintable())
         print(f"\033]2;Review PR {title_pr}\033\\", end="", flush=True)
     set_state("working", f"Reviewing PR {pr}")
-    status = subprocess.run(command, check=False).returncode
-    result = "completed" if status == 0 else f"failed (exit {status})"
+    try:
+        status = subprocess.run(command, check=False).returncode
+    except KeyboardInterrupt:
+        status = 130
+        result = "cancelled"
+    else:
+        result = "completed" if status == 0 else f"failed (exit {status})"
     failure_state = "blocked" if os.environ.get("HC_TERMINAL_ID") else "error"
     set_state("done" if status == 0 else failure_state, f"Review of PR {pr} {result}")
     print(f"\nReview {result}. Press Enter to close.", end="", flush=True)
