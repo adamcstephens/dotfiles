@@ -111,6 +111,10 @@ export default {
       browser: firefox_personal,
     },
     {
+      match: "*github.com/*/nixpkgs/*",
+      browser: firefox_personal,
+    },
+    {
       match: (_url, { opener }) => opener?.bundleId !== "com.slack",
       browser: firefox_bitfreighter,
     },
