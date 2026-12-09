@@ -196,7 +196,7 @@ in
                   roles.director
                   // {
                     provider = "omp";
-                    model = "openai-codex/gpt-6-astra";
+                    model = "openai-codex/gpt-6.2-astra";
                     modeId = "full";
                     thinkingOptionId = "medium";
                   }
@@ -205,7 +205,7 @@ in
                   roles.architect
                   // {
                     provider = "omp";
-                    model = "openai-codex/gpt-6-astra";
+                    model = "openai-codex/gpt-6.2-astra";
                     modeId = "full";
                     thinkingOptionId = "high";
                   }
@@ -214,7 +214,7 @@ in
                   roles.staff
                   // {
                     provider = "omp";
-                    model = "openai-codex/gpt-6.1-sol";
+                    model = "openai-codex/gpt-6.2-sol";
                     modeId = "full";
                     thinkingOptionId = "low";
                   }
@@ -223,7 +223,7 @@ in
                   roles.principal
                   // {
                     provider = "omp";
-                    model = "openai-codex/gpt-6-astra";
+                    model = "openai-codex/gpt-6.2-astra";
                     modeId = "full";
                     thinkingOptionId = "medium";
                   }
