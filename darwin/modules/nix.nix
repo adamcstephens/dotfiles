@@ -46,6 +46,8 @@
 
   };
 
+  environment.systemPackages = [ config.services.fast-nix-gc.package ];
+
   services.fast-nix-gc = {
     enable = true;
     automatic = true;
