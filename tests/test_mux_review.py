@@ -4,12 +4,14 @@ import importlib.util
 import io
 import json
 import os
+import pwd
 import subprocess
+import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
-from unittest.mock import Mock, call, patch
+from unittest.mock import ANY, Mock, call, patch
 
 SCRIPT = Path(__file__).parents[1] / "bin" / "mux-review"
 LOADER = SourceFileLoader("mux_review", str(SCRIPT))
@@ -25,7 +27,7 @@ def state_sequence(state, message):
 
 
 class ReviewTest(unittest.TestCase):
-    def test_worker_reports_states_and_waits_for_every_exit_status(self):
+    def test_worker_reports_states_and_waits_only_on_failure(self):
         for backend in ("TUIOS_SESSION", "HC_TERMINAL_ID"):
             for status, expected_status in ((0, 0), (1, 1), (42, 42), (-15, 143)):
                 with self.subTest(backend=backend, status=status):
@@ -36,7 +38,12 @@ class ReviewTest(unittest.TestCase):
             with self.subTest(backend=backend):
                 self.check_worker(backend, KeyboardInterrupt(), 130)
 
-    def check_worker(self, backend, status, expected_status):
+    def test_worker_respects_explicit_no_shell_and_run(self):
+        for args in (["--no-shell"], ["--run", "echo hello"], ["--run=echo hello"]):
+            with self.subTest(args=args):
+                self.check_worker("TUIOS_SESSION", 0, 0, args)
+
+    def check_worker(self, backend, status, expected_status, args=None):
         output = io.StringIO()
         working = state_sequence("working", "Reviewing PR 123")
         if backend == "HC_TERMINAL_ID":
@@ -47,6 +54,13 @@ class ReviewTest(unittest.TestCase):
             result = "completed" if status == 0 else f"failed (exit {status})"
         failure_state = "blocked" if backend == "HC_TERMINAL_ID" else "error"
         terminal = state_sequence("done" if status == 0 else failure_state, f"Review of PR 123 {result}")
+        if args is None:
+            args = ["--post-result"]
+            expected_args = ["--run", mux_review.review_shell_command("123", failure_state), *args]
+            if status == 0:
+                terminal = ""  # The shell command, not the worker, reports the build.
+        else:
+            expected_args = args
 
         def run(command, *, check):
             self.assertEqual(output.getvalue(), working)
@@ -62,18 +76,51 @@ class ReviewTest(unittest.TestCase):
             return "\n"
 
         with (
-            patch.dict(os.environ, {backend: "session:test"}, clear=True),
+            patch.dict(os.environ, {backend: "session:test", "SHELL": "/build/bash"}, clear=True),
             patch.object(mux_review.sys, "platform", "linux"),
             patch.object(mux_review.subprocess, "run", side_effect=run) as process,
             patch.object(mux_review.sys, "stdin") as stdin,
             redirect_stdout(output),
         ):
             stdin.readline.side_effect = close
-            self.assertEqual(mux_review.run_review("123", ["--no-shell"]), expected_status)
-            stdin.readline.assert_called_once_with()
+            self.assertEqual(mux_review.run_review("123", args), expected_status)
+            if expected_status == 0:
+                stdin.readline.assert_not_called()
+                self.assertEqual(output.getvalue(), working + terminal)
+            else:
+                stdin.readline.assert_called_once_with()
+        login_shell = pwd.getpwuid(os.getuid()).pw_shell
         process.assert_called_once_with(
-            ["direnv", "exec", ".", "nixpkgs-review", "pr", "123", "--no-shell"], check=False
+            ["direnv", "exec", ".", "env", f"SHELL={login_shell}", "nixpkgs-review", "pr", "123", *expected_args],
+            check=False,
         )
+
+    def test_build_notification_precedes_shell_and_preserves_its_environment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "nixpkgs").mkdir()
+            for failure_state in ("blocked", "error"):
+                for failed in ([], [{"name": "pkg"}]):
+                    with self.subTest(failure_state=failure_state, failed=failed):
+                        report = {"result": {"aarch64-darwin": {"failed": []}, "x86_64-linux": {"failed": failed}}}
+                        (root / "report.json").write_text(json.dumps(report))
+                        command = mux_review.review_shell_command("123", failure_state)
+                        self.assertNotIn("\033", command)
+                        shell = subprocess.run(
+                            ["bash", "-c", command],
+                            cwd=root,
+                            env=os.environ | {"SHELL": "/bin/sh", "IN_NIX_SHELL": "impure"},
+                            input='test -d nixpkgs && printf "shell: %s" "$IN_NIX_SHELL"\n',
+                            capture_output=True,
+                            text=True,
+                            check=True,
+                            timeout=5,
+                        )
+                        state = failure_state if failed else "done"
+                        result = "failed" if failed else "completed"
+                        self.assertEqual(
+                            shell.stdout, state_sequence(state, f"Build of PR 123 {result}") + "shell: impure"
+                        )
 
     def test_herdr_worker_title_uses_normalized_pr_without_control_characters(self):
         output = io.StringIO()
@@ -100,8 +147,22 @@ class ReviewTest(unittest.TestCase):
             redirect_stdout(io.StringIO()),
         ):
             self.assertEqual(mux_review.run_review("123", []), 0)
+        login_shell = pwd.getpwuid(os.getuid()).pw_shell
         process.assert_called_once_with(
-            ["caffeinate", "direnv", "exec", ".", "nixpkgs-review", "pr", "123"], check=False
+            [
+                "caffeinate",
+                "direnv",
+                "exec",
+                ".",
+                "env",
+                f"SHELL={login_shell}",
+                "nixpkgs-review",
+                "pr",
+                "123",
+                "--run",
+                ANY,
+            ],
+            check=False,
         )
 
     def test_tuios_keeps_worker_arguments_and_launcher_status(self):
@@ -123,7 +184,6 @@ class ReviewTest(unittest.TestCase):
                 str(SCRIPT.resolve()),
                 "--worker",
                 "123",
-                "--no-shell",
                 "--post-result",
                 "--foo",
             ],
@@ -193,7 +253,6 @@ class ReviewTest(unittest.TestCase):
                                 str(SCRIPT.resolve()),
                                 "--worker",
                                 "123",
-                                "--no-shell",
                                 "--post-result",
                                 *forwarded,
                             ],

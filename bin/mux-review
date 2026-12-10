@@ -3,25 +3,44 @@ import argparse
 import base64
 import json
 import os
+import pwd
+import shlex
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 
-def set_state(state: str, message: str) -> None:
+def state_sequence(state: str, message: str) -> str:
     encoded = base64.b64encode(message.encode()).decode()
-    print(f"\033]7501;state={state}:app=mux-review:msg={encoded}\033\\", end="", flush=True)
+    return f"\033]7501;state={state}:app=mux-review:msg={encoded}\033\\"
+
+
+def review_shell_command(pr: str, failure_state: str) -> str:
+    done = state_sequence("done", f"Build of PR {pr} completed")
+    failed = state_sequence(failure_state, f"Build of PR {pr} failed")
+    # nixpkgs-review echoes --run before executing it; keep OSC bytes escaped in the command.
+    notify = (
+        "import json, sys; "
+        "failed = any(system['failed'] for system in json.load(sys.stdin)['result'].values()); "
+        f"sys.stdout.write({failed!r} if failed else {done!r})"
+    )
+    return f'{shlex.join([sys.executable, "-I", "-c", notify])} < report.json; exec "$SHELL"'
 
 
 def run_review(pr: str, args: list[str]) -> int:
-    command = ["direnv", "exec", ".", "nixpkgs-review", "pr", pr, *args]
+    login_shell = pwd.getpwuid(os.getuid()).pw_shell
+    failure_state = "blocked" if os.environ.get("HC_TERMINAL_ID") else "error"
+    interactive = not any(arg.partition("=")[0] in ("--no-shell", "--run") for arg in args)
+    if interactive:
+        args = ["--run", review_shell_command(pr, failure_state), *args]
+    command = ["direnv", "exec", ".", "env", f"SHELL={login_shell}", "nixpkgs-review", "pr", pr, *args]
     if sys.platform == "darwin":
         command.insert(0, "caffeinate")
     if os.environ.get("HC_TERMINAL_ID") and not os.environ.get("TUIOS_SESSION"):
         title_pr = "".join(char for char in pr if char.isprintable())
         print(f"\033]2;Review PR {title_pr}\033\\", end="", flush=True)
-    set_state("working", f"Reviewing PR {pr}")
+    print(state_sequence("working", f"Reviewing PR {pr}"), end="", flush=True)
     try:
         status = subprocess.run(command, check=False).returncode
     except KeyboardInterrupt:
@@ -29,10 +48,12 @@ def run_review(pr: str, args: list[str]) -> int:
         result = "cancelled"
     else:
         result = "completed" if status == 0 else f"failed (exit {status})"
-    failure_state = "blocked" if os.environ.get("HC_TERMINAL_ID") else "error"
-    set_state("done" if status == 0 else failure_state, f"Review of PR {pr} {result}")
-    print(f"\nReview {result}. Press Enter to close.", end="", flush=True)
-    sys.stdin.readline()
+    if status != 0 or not interactive:
+        state = "done" if status == 0 else failure_state
+        print(state_sequence(state, f"Review of PR {pr} {result}"), end="", flush=True)
+    if status != 0:
+        print(f"\nReview {result}. Press Enter to close.", end="", flush=True)
+        sys.stdin.readline()
     return status if status >= 0 else 128 - status
 
 
@@ -58,7 +79,6 @@ def main() -> int:
             "--",
             *worker,
             pr,
-            "--no-shell",
             "--post-result",
             *args.args,
         ]
@@ -97,7 +117,6 @@ def main() -> int:
             "--",
             *worker,
             pr,
-            "--no-shell",
             "--post-result",
             *args.args,
         ]
