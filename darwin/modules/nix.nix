@@ -11,17 +11,6 @@
     enable = true;
     package = pkgs.nixVersions.latest;
 
-    gc = {
-      automatic = true;
-      interval = [
-        {
-          Hour = 7;
-          Minute = 0;
-        }
-      ];
-      options = "--delete-older-than 14d";
-    };
-
     settings = {
       auto-optimise-store = false;
       accept-flake-config = false;
@@ -57,8 +46,19 @@
 
   };
 
-  # add a log to the nix-darwin gc'er
-  launchd.daemons."nix-gc".serviceConfig = {
+  services.fast-nix-gc = {
+    enable = true;
+    automatic = true;
+    startCalendarInterval = [
+      {
+        Hour = 7;
+        Minute = 0;
+      }
+    ];
+    deleteOlderThan = "14d";
+  };
+
+  launchd.daemons.fast-nix-gc.serviceConfig = {
     StandardErrorPath = "/var/log/nix-gc.log";
     StandardOutPath = "/var/log/nix-gc.log";
   };

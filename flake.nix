@@ -9,6 +9,9 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     epi.url = "git+https://tangled.org/adam.robins.wtf/epi";
+    fast-nix-gc.url = "github:Mic92/fast-nix-gc";
+    fast-nix-gc.inputs.nix-darwin.follows = "nix-darwin";
+    fast-nix-gc.inputs.nixpkgs.follows = "nixpkgs-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
     mnw.url = "github:Gerg-L/mnw";
     nbac.inputs.nix-darwin.follows = "nix-darwin";

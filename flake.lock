@@ -49,6 +49,29 @@
         "url": "https://tangled.org/adam.robins.wtf/epi"
       }
     },
+    "fast-nix-gc": {
+      "inputs": {
+        "nix-darwin": [
+          "nix-darwin"
+        ],
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796906611,
+        "narHash": "sha256-KP6IcjC9E5OBQj8jpAunmFTrcBB/kHcN+8IjoV7Dn2E=",
+        "owner": "Mic92",
+        "repo": "fast-nix-gc",
+        "rev": "aa50b1e254d7f1fbd196f1b6723bbb684560992e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "repo": "fast-nix-gc",
+        "type": "github"
+      }
+    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": "nixpkgs-lib"
@@ -435,6 +458,7 @@
     "root": {
       "inputs": {
         "epi": "epi",
+        "fast-nix-gc": "fast-nix-gc",
         "flake-parts": "flake-parts_2",
         "home-manager": "home-manager",
         "mnw": "mnw",
