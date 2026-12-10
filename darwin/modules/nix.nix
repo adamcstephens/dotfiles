@@ -63,31 +63,18 @@
     StandardOutPath = "/var/log/nix-gc.log";
   };
 
-  # While it’s possible to set `nix.settings.auto-optimise-store`, it sometimes
-  # causes problems on Darwin. So run a job periodically to optimise the store:
-  # https://github.com/NixOS/nix/issues/7273
-  launchd.daemons."nix-store-optimise".serviceConfig = {
-    Program =
-      pkgs.writeShellApplication {
-        name = "nix-store-optimise";
-
-        runtimeInputs = [
-          config.nix.package
-        ];
-
-        text = ''
-          /bin/wait4path /nix/store && exec nix store optimise
-        '';
-      }
-      |> lib.getExe;
-
-    StartCalendarInterval = [
+  services.fast-nix-optimise = {
+    enable = true;
+    automatic = true;
+    startCalendarInterval = [
       {
         Hour = 2;
         Minute = 30;
       }
     ];
+  };
 
+  launchd.daemons.fast-nix-optimise.serviceConfig = {
     StandardErrorPath = "/var/log/nix-store.log";
     StandardOutPath = "/var/log/nix-store.log";
   };
