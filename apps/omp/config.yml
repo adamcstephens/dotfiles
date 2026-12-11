@@ -1,8 +1,8 @@
 modelRoles:
   smol: openai-codex/gpt-6-luna:medium
-  plan: openai-codex/gpt-6.2-astra:high
+  plan: openai-codex/gpt-6.3-astra:high
   default: openai-codex/gpt-6.2-sol:low
-  slow: openai-codex/gpt-6.2-astra:xhigh
+  slow: openai-codex/gpt-6.3-astra:xhigh
   CODER: openai-codex/gpt-6.2-sol:low
 symbolPreset: nerd
 composer:
