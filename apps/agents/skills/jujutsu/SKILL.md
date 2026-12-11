@@ -8,64 +8,37 @@ description: >-
   instructions.
 ---
 
-# Jujutsu (jj) Version Control Guide
+# Working with jj
 
-Jujutsu is a modern, Git-compatible version control system. This project uses jj colocated with git.
+Use `jj <command> --help` for flags and `jj help --keyword revsets` for
+revision syntax. Use `jj` even when the repository also has a `.git` directory.
 
-## Key Differences from Git
+## Choose the change before acting
 
-| Concept | Git | Jujutsu |
-|---------|-----|---------|
-| Staging area | Explicit `git add` | None - working copy IS a commit |
-| Branches | Named refs | Bookmarks (auto-follow rewrites) |
-| Stash | Separate stash stack | Not needed - just use commits |
-| Amend | `git commit --amend` | Just edit files, or use `jj squash` |
-| Identity | Commit ID only | Change ID (stable) + Commit ID |
+- `@` is a commit, not a staging area. Check `jj status` before editing:
+  reuse an empty working copy; if it holds unrelated work, leave that change
+  intact and start a new one on the intended parent.
+- Preview the stack with `jj log --revision 'REVSET'` before rewriting it.
+  Use change IDs across rewrites. Editing an ancestor also rebases its
+  descendants; check them for conflicts.
+- Before pushing a bookmark, check that it points to the last change you want
+  reviewed, not the empty `@` above it. Push only the intended bookmark.
 
-## Essential Commands
+## Duplicate selected commits as a linear stack
 
-| Task | Command |
-|------|---------|
-| Status | `jj status` or `jj st` |
-| Diff | `jj diff` |
-| Log | `jj log` |
-| Commit & continue | `jj commit -m "message"` |
-| Update message | `jj describe -m "message"` |
-| New empty commit | `jj new` |
-| Squash into parent | `jj squash` |
-| Undo last operation | `jj undo` |
-| Fetch from remote | `jj git fetch` |
-| Push to remote | `jj git push` |
-| Create & push bookmark | `jj git push --named name=@` |
-| Push existing bookmark | `jj git push --bookmark name` |
+A revset selects commits, not a sequence of patches. A path filter can skip
+intermediate parents; duplicating the whole selection at once can produce
+merge commits instead of a chain.
 
-## Working Copy Model
+1. Identify the source change IDs in dependency order, oldest first.
+2. Start with an empty `@` whose only parent is the intended destination.
+3. Run this once per source change, stopping on the first conflict:
 
-The working copy (`@`) is always a commit. File changes are automatically tracked - no staging required.
+   ```sh
+   jj duplicate --insert-before @ SOURCE_CHANGE_ID
+   ```
 
-```
-parent commit
-    ↓
-@ (working copy) ← your edits go here automatically
-```
-
-## Quick Git-to-Jujutsu Translation
-
-| Git | Jujutsu |
-|-----|---------|
-| `git status` | `jj st` |
-| `git diff` | `jj diff` |
-| `git log` | `jj log` |
-| `git add . && git commit -m "msg"` | `jj commit -m "msg"` |
-| `git push` | `jj git push` |
-| `git pull` | `jj git fetch` then `jj rebase -d main@origin` |
-| `git checkout -b branch` | `jj new main` then `jj bookmark set branch` |
-| `git branch` | `jj bookmark list` |
-| `git stash` | `jj new` (just start new commit) |
-| `git blame` | `jj file annotate` |
-
-## Additional References
-
-- [commands-reference.md](commands-reference.md) - Complete command reference
-- [workflows.md](workflows.md) - Common development workflows
-- [revsets.md](revsets.md) - Revision selection syntax
+   Each copy becomes the parent of `@`, so the next copy lands on top of it.
+4. Inspect `jj log --revision 'DESTINATION::@'`. The first copy's only parent
+   must be the destination; each later copy's only parent must be the previous
+   copy. The empty `@` remains on top.
