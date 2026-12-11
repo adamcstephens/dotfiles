@@ -4,7 +4,7 @@ return {
   lazy = false,
 
   after = function()
-    local options = { at_edge = "stop" }
+    local options = { move = { at_edge = "stop" } }
 
     if vim.env.TUIOS_SESSION then
       local function send(command, value)
@@ -13,7 +13,7 @@ return {
       end
 
       options.multiplexer_integration = false
-      options.at_edge = function(context)
+      options.move.at_edge = function(context)
         send("focus", context.direction)
       end
 
