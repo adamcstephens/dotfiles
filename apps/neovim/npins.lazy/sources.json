@@ -303,14 +303,14 @@
       "type": "Git",
       "repository": {
         "type": "GitHub",
-        "owner": "adamcstephens",
+        "owner": "mrjones2014",
         "repo": "smart-splits.nvim"
       },
-      "branch": "fix/tmux-pane-is-vim-cleanup",
+      "branch": "master",
       "submodules": false,
-      "revision": "d1d8365d85ff6072569d20e7ec1e63e27e3e3c5a",
-      "url": "https://github.com/adamcstephens/smart-splits.nvim/archive/d1d8365d85ff6072569d20e7ec1e63e27e3e3c5a.tar.gz",
-      "hash": "sha256-5RjAFQRwrZDDghGqKl4i73JkJvJB0xHfsN2YMOVglQY="
+      "revision": "12e3fed9727567309770ff81083a380ad73912ec",
+      "url": "https://github.com/mrjones2014/smart-splits.nvim/archive/12e3fed9727567309770ff81083a380ad73912ec.tar.gz",
+      "hash": "sha256-W5NA2L1+X0iZcArVoHRsFoYdPkPnz23Ec1U+7E2MEhA="
     },
     "vim-matchup": {
       "type": "Git",
