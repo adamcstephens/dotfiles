@@ -44,6 +44,7 @@ in
 
     smfh.xdg.config.files = {
       "omp/agent/AGENTS.md".source = config.smfh.xdg.config.files."agents/AGENTS.md".source;
+      "omp/agent/commands".source = config.smfh.xdg.config.files."agents/commands".source;
       "omp/agent/skills".source = config.smfh.xdg.config.files."agents/skills".source;
       "omp/agent/SYSTEM_TEMPLATE.md".source = dotlib.source "apps/omp/SYSTEM_TEMPLATE.md";
       "omp/agent/config.yml".source = dotlib.source "apps/omp/config.yml";

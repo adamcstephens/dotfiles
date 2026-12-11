@@ -33,6 +33,7 @@
   };
 
   smfh.xdg.config.files = {
+    "agents/commands".source = dotlib.source "apps/agents/commands";
     "agents/skills".source = dotlib.source "apps/agents/skills";
 
     "agents/AGENTS.md".source = dotlib.source "apps/agents/AGENTS.md";
