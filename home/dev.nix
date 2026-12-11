@@ -10,6 +10,7 @@
     ../apps/atuin
     ../apps/epi
     ../apps/herdr
+    ../apps/nixpkgs
     ../apps/ruff
     ../apps/tuios
     ../apps/zk
