@@ -12,6 +12,7 @@ return {
       local actions = require("fzf-lua").actions
       require("fzf-lua").setup({
         "fzf-tmux",
+        defaults = { enrich = require("fzf_herdr")() },
         actions = {
           files = {
             true,
