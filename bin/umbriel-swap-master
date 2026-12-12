@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+
+import json
+import subprocess
+
+windows = json.loads(subprocess.check_output(["umbriel", "windows", "--json"]))
+tiles = [window for window in windows if window["visible"] and not window["floating"]]
+active = next((window for window in tiles if window["active"]), None)
+if active:
+    # Umbriel reports column indices only for scrolling layouts. Our master is on the left.
+    positions = {w["x"] for w in tiles if w["workspace"] == active["workspace"]}
+    if len(positions) > 1:
+        direction = "right" if active["x"] == min(positions) else "left"
+        subprocess.run(["umbriel", "msg", f"window-swap-{direction}"], check=True)
