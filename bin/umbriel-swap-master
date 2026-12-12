@@ -1,9 +1,26 @@
 #!/usr/bin/env python3
 
 import json
-import subprocess
+import os
+import socket
 
-windows = json.loads(subprocess.check_output(["umbriel", "windows", "--json"]))
+path = os.getenv("UMBRIEL_SOCKET")
+if not path:
+    path = f"{os.environ['XDG_RUNTIME_DIR']}/umbriel-{os.environ['WAYLAND_DISPLAY']}.sock"
+
+
+def request(**message):
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+        client.connect(path)
+        client.sendall(json.dumps(message).encode() + b"\n")
+        with client.makefile("rb") as stream:
+            reply = json.loads(stream.readline())
+    if "err" in reply:
+        raise SystemExit(reply["err"])
+    return reply["ok"]
+
+
+windows = request(cmd="windows")
 tiles = [window for window in windows if window["visible"] and not window["floating"]]
 active = next((window for window in tiles if window["active"]), None)
 if active:
@@ -11,4 +28,4 @@ if active:
     positions = {w["x"] for w in tiles if w["workspace"] == active["workspace"]}
     if len(positions) > 1:
         direction = "right" if active["x"] == min(positions) else "left"
-        subprocess.run(["umbriel", "msg", f"window-swap-{direction}"], check=True)
+        request(cmd="action", action=f"window-swap-{direction}")
