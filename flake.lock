@@ -169,11 +169,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796790674,
-        "narHash": "sha256-QaGnMLLsQ5OAAZmbvCPVN3gzJbgQKctlXnc/ObujPvY=",
+        "lastModified": 1797038586,
+        "narHash": "sha256-BAeblF1vhRSieACIPO/f7nRQf3Sg+SjUnzUfTohkbkg=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "24e60be4c1e46ad242ef55631be1eabcb5f4065e",
+        "rev": "0b24159c6be524bdfa9f757e679c3d3f35cae85e",
         "type": "github"
       },
       "original": {
@@ -229,11 +229,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796864769,
-        "narHash": "sha256-XcOK2DSuA0mAGNEpVyW9cffzc0SqEN7YtWn+FU0zV3A=",
+        "lastModified": 1797049287,
+        "narHash": "sha256-/yr7V0tJzNGnTlTKwgC9R4iTCGrxPJGntqD9C9vg/Qw=",
         "owner": "lnl7",
         "repo": "nix-darwin",
-        "rev": "6aeca6d08f214472307be8f701f398307e2d0567",
+        "rev": "7204741c725648d4b954553c856139a7569a379f",
         "type": "github"
       },
       "original": {
@@ -265,11 +265,11 @@
     },
     "nixos-unstable-small": {
       "locked": {
-        "lastModified": 1796984793,
-        "narHash": "sha256-BdHxJUa7bptqJofBOKApbqssa1V+gr5ABm6uwNyaDXk=",
-        "rev": "23fe1d4c4f3e72f16fd08051926625651d7bbb83",
+        "lastModified": 1797042987,
+        "narHash": "sha256-MliNn8yq+fs2Ymk1DAQaQEyZOgpN0itkt9elY3Pb1Tk=",
+        "rev": "b2a4d55080bc0195a7b9e5ccd23522740b20300f",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1140448.23fe1d4c4f3e/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1141074.b2a4d55080bc/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
@@ -481,11 +481,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1796962740,
-        "narHash": "sha256-6Glas99jzy0Hr88v4VqUDPqYUtUL4TSzGcZAl4Ywnts=",
+        "lastModified": 1797051463,
+        "narHash": "sha256-f/NhTs1rQa1WN02WUO7ktHvMjQRoFQ7FPBKfHT3Emwk=",
         "ref": "refs/heads/main",
-        "rev": "dbdbf4f55b7fb40afa91ec314c5abc013c4c54ed",
-        "revCount": 1360,
+        "rev": "e2459b3a0894212b2877eef275574c14a58e8799",
+        "revCount": 1363,
         "type": "git",
         "url": "https://tangled.org/adam.robins.wtf/sower"
       },
