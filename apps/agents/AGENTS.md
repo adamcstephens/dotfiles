@@ -16,9 +16,10 @@ After implementation:
 - tests pass.
 - code committed with all changes included
   - Prefer no or very short commit body
-  - Assisted-By line with specific model name always included (Co-Authored-by *NEVER* included)
+  - Include an `Assisted-By` trailer with the specific model name on commits containing assistant-authored changes. Never add `Co-Authored-by`.
     - Use the format `Assisted-By: <Model> [<Thinking Effort>] in <Harness>/<version>` - skipping effort if unknown
     - Sample: `Assisted-By: OpenAI GPT-6.1 Sol low in omp/18.5.1`
+  - When duplicating or cherry-picking an existing commit without changing its patch, preserve the original commit message and do not add an `Assisted-By` trailer.
 
 ### Handoff
 

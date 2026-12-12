@@ -1,5 +1,6 @@
-- All commits MUST have a trailer with Assisted-By.
+- Commits containing assistant-authored changes MUST include an `Assisted-By` trailer.
   - Use the format `Assisted-By: <Model> <Thinking Effort> in <Harness>/<version>`
+- When duplicating or cherry-picking an existing commit without changing its patch, preserve the original commit message and do not add an `Assisted-By` trailer.
 - You MUST NEVER interact with Issues or Pull Requests without explicit direction to do so.
 
 ### Working with nixpkgs
