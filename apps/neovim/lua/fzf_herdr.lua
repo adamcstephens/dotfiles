@@ -1,5 +1,18 @@
 local function start(cmd, job)
-  local argv = { "env", "PATH=" .. vim.env.PATH, "NVIM=" .. vim.v.servername }
+  local core = { env = { HC_SOCKET = vim.env.HC_TERMINAL_SOCKET } }
+  local argv = {
+    "herdr-core",
+    "run",
+    "--json",
+    "--bg",
+    "--no-notify",
+    "--cwd",
+    job.cwd or vim.fn.getcwd(),
+    "--",
+    "env",
+    "PATH=" .. vim.env.PATH,
+    "NVIM=" .. vim.v.servername,
+  }
   for key, value in pairs(job.env) do
     table.insert(argv, key .. "=" .. value)
   end
@@ -13,7 +26,7 @@ local function start(cmd, job)
   local function wait(terminal)
     vim.system(
       { "herdr-core", "wait", "--json", terminal },
-      { env = { HC_SOCKET = vim.env.HC_TERMINAL_SOCKET } },
+      core,
       vim.schedule_wrap(function(result)
         if result.code ~= 0 then
           return fail(result)
@@ -22,20 +35,43 @@ local function start(cmd, job)
         if not status.ended then
           return wait(terminal)
         end
+        vim.system({ "herdr-core", "rm", terminal }, core)
         job.on_exit(nil, tonumber(status.exit_code) or 130)
       end)
     )
   end
 
-  local args = { place = "down", folder = job.cwd or vim.fn.getcwd(), argv = argv }
+  local function peek(terminal, attempts)
+    vim.system(
+      { "herdr-app", "do", "terminal.peek", "--terminal", terminal },
+      {},
+      vim.schedule_wrap(function(result)
+        if result.code == 0 then
+          return wait(terminal)
+        end
+        -- Desktop learns about new Core terminals asynchronously.
+        if attempts > 1 and (result.stderr .. result.stdout):find("no running terminal", 1, true) then
+          vim.defer_fn(function()
+            peek(terminal, attempts - 1)
+          end, 50)
+          return
+        end
+        vim.system({ "herdr-core", "kill", terminal }, core, function()
+          vim.system({ "herdr-core", "rm", terminal }, core)
+        end)
+        fail(result)
+      end)
+    )
+  end
+
   vim.system(
-    { "herdr-app", "do", "terminal.open", vim.json.encode(args) },
-    {},
+    argv,
+    core,
     vim.schedule_wrap(function(result)
       if result.code ~= 0 then
         return fail(result)
       end
-      wait(vim.json.decode(result.stdout).terminal)
+      peek(vim.json.decode(result.stdout).address, 20)
     end)
   )
 end
