@@ -85,80 +85,10 @@ in
 
         modules = standaloneModules ++ [
           inputs.epi.homeManagerModules.epi
-          (
-            { config, lib, ... }:
-            let
 
-              epi-agent =
-                {
-                  project,
-                  project_dir ? "${config.home.homeDirectory}/projects/${project}",
-                  settings ? { },
-                }:
-                {
-                  enable = true;
-                  settings = lib.mkMerge [
-                    {
-                      # target = flake.nixosConfigurations.agents.config.system.build.epi;
-                      target = "git+https://tangled.org/adam.robins.wtf/dotfiles?ref=main#agents";
-                      inherit project_dir;
-                      mounts = [
-                        "~/.local/state/paseo/${project}:~/.local/state/paseo"
-                      ];
-                    }
-                    settings
-                  ];
-                };
-
-              paseoDirs =
-                config.services.epi.instances
-                |> (lib.foldlAttrs (
-                  acc: n: v:
-                  acc ++ v.settings.mounts
-                ) [ ])
-                |> lib.map (m: lib.splitString ":" m |> lib.head)
-                |> lib.filter (m: lib.strings.hasInfix "paseo" m)
-                |> lib.map (m: lib.replaceString "~/" "${config.home.homeDirectory}/" m)
-                |> lib.unique;
-            in
-            {
-              dotfiles.profile = "deck";
-
-              home.activation.paseoDirectories = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-                run mkdir --parents -- ${lib.escapeShellArgs paseoDirs}
-              '';
-
-              services.epi = {
-                package = inputs.epi.packages.x86_64-linux.epi;
-                instances = {
-                  epi = epi-agent { project = "epi"; };
-                  git-sync = epi-agent { project = "git-sync"; };
-                  noctalia = epi-agent {
-                    project = "noctalia";
-                    project_dir = "${config.home.homeDirectory}/git/noctalia";
-                  };
-                  sower = epi-agent {
-                    project = "sower";
-                    settings = {
-                      cpus = 8;
-                      memory = 16384;
-                      disk_size = "80G";
-                      ports = [ "7150:7150" ];
-                    };
-                  };
-                  tracker = epi-agent {
-                    project = "tracker";
-                    settings = {
-                      cpus = 8;
-                      memory = 16384;
-                      disk_size = "80G";
-                      ports = [ "6950:6950" ];
-                    };
-                  };
-                };
-              };
-            }
-          )
+          {
+            dotfiles.profile = "deck";
+          }
         ];
       };
 
