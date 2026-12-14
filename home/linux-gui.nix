@@ -151,6 +151,7 @@ in
       pkgs.hunspell
       pkgs.hunspellDicts.en-us-large
       pkgs.libreoffice-qt6-fresh
+      pkgs.luciole
       pkgs.mediainfo
       pkgs.mpv
       pkgs.nmap
