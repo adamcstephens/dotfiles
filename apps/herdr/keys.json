@@ -15,7 +15,7 @@
     "super-alt-]": "agent.next",
     "super-alt-[": "agent.prev",
     "super-shift-l": "layout.switch",
-    "super-n": "space.new",
+    "super-n": "mod.open:space-home",
     "super-p": "mod.open:prj",
     "super-g": "mod.open:vcs-tui",
     "super-shift-p": "app.palette",

@@ -43,6 +43,7 @@ in
     "herdr-app/themes/moonfly.json".source = dotlib.source "apps/herdr/moonfly.json";
     "herdr-app/mods/vcs-tui".source = dotlib.source "apps/herdr/mods/vcs-tui";
     "herdr-app/mods/prj".source = dotlib.source "apps/herdr/mods/prj";
+    "herdr-app/mods/space-home".source = dotlib.source "apps/herdr/mods/space-home";
     "herdr-app/keys.json".source = dotlib.source "apps/herdr/keys.json";
     "herdr-app/programs.json".source = dotlib.source "apps/herdr/programs.json";
     "herdr-app/settings.json".source = dotlib.source "apps/herdr/settings.json";
