@@ -209,7 +209,7 @@ accel_profile = "adaptive"
 # their most recently focused row when focus leaves and later returns.
 # https://docs.noctalia.dev/umbriel/layout/
 [layout]
-mode = "master"
+mode = "scrolling"
 extent_presets = [0.333, 0.5, 0.667]
 
 [layout.master]
