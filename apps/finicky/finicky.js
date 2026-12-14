@@ -115,6 +115,10 @@ export default {
       browser: firefox_personal,
     },
     {
+      match: /openai\.com/,
+      browser: firefox_personal,
+    },
+    {
       match: (_url, { opener }) => opener?.bundleId !== "com.slack",
       browser: firefox_bitfreighter,
     },
