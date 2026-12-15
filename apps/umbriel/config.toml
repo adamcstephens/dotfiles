@@ -167,6 +167,9 @@ accel_profile = "adaptive"
 "Mod+O" = { action = "overview-toggle", repeat = false }
 "Mod+Return" = { action = "spawn umbriel-swap-master", repeat = false }
 
+# override this, don't use the mouse to drag
+"Mod+MouseLeft" = "spawn :"
+
 # Workspaces
 "Mod+grave" = "workspace-focus-last"
 "Mod+1" = "workspace-switch 1"
