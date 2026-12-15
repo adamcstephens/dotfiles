@@ -91,6 +91,7 @@ in
           ];
           RunAtLoad = true;
           KeepAlive = true;
+          StandardOutPath = "${config.home.homeDirectory}/Library/Logs/ssh-agent-relay.log";
         };
       };
     })

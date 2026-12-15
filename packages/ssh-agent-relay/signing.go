@@ -24,6 +24,7 @@ func refreshSigningKey(ctx context.Context, path string, changed <-chan struct{}
 				fmt.Fprintln(os.Stderr, "ssh-agent-relay: updating signing key:", err)
 			} else {
 				last = key
+				infoLog.Printf("updated signing key %q", path)
 			}
 		}
 		select {

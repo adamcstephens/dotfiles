@@ -28,8 +28,9 @@ type router struct {
 	frameTimeout, approvalTimeout  time.Duration
 	cooldown                       time.Duration
 
-	mu      sync.Mutex
-	retryAt map[string]time.Time
+	mu            sync.Mutex
+	retryAt       map[string]time.Time
+	lastSelection string
 }
 
 func newRouter(candidates func() []string) *router {
@@ -104,6 +105,22 @@ func (r *router) backOff(path string) {
 	r.retryAt[path] = now.Add(r.cooldown)
 }
 
+func (r *router) logSelection(path string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if path == r.lastSelection {
+		return
+	}
+	if path == "" {
+		infoLog.Printf("%v (previously %q)", noProvider, r.lastSelection)
+	} else if r.lastSelection == "" {
+		infoLog.Printf("selected provider %q", path)
+	} else {
+		infoLog.Printf("selected provider %q (previously %q)", path, r.lastSelection)
+	}
+	r.lastSelection = path
+}
+
 type selectedAgent struct {
 	path string
 	conn net.Conn
@@ -136,6 +153,7 @@ func (r *router) selectAgent() (selectedAgent, identityList, error) {
 			frame, err := exchange(conn, listIdentities, until)
 			if err == nil {
 				if list, ok := decodeIdentities(frame); ok {
+					r.logSelection(path)
 					return selectedAgent{path, conn}, list, nil
 				}
 			}
@@ -143,6 +161,7 @@ func (r *router) selectAgent() (selectedAgent, identityList, error) {
 		}
 		r.backOff(path)
 	}
+	r.logSelection("")
 	return selectedAgent{}, identityList{}, noProvider
 }
 

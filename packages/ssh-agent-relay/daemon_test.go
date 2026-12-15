@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -63,6 +64,50 @@ func lease(t *testing.T, r *registry, path string, wantAccepted bool) func() {
 	closeLease := func() { client.Close(); <-done }
 	t.Cleanup(closeLease)
 	return closeLease
+}
+
+func TestProviderLogs(t *testing.T) {
+	var logs strings.Builder
+	defer infoLog.SetOutput(infoLog.Writer())
+	infoLog.SetOutput(&logs)
+
+	handle := replyWith(func([]byte) []byte { return identityPacket() })
+	socket, fallback := protocolSocket(t, handle), protocolSocket(t, handle)
+	providers := newRegistry(paths{fallbacks: []string{fallback}}, "test-token")
+	r := newRouter(providers.candidates)
+	closeLease := lease(t, providers, socket, true)
+	probe := func() {
+		t.Helper()
+		agent, _, err := r.selectAgent()
+		if err != nil {
+			t.Fatal(err)
+		}
+		agent.conn.Close()
+	}
+	probe()
+	probe()
+	closeLease()
+	probe()
+	if err := os.Remove(fallback); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		r.selectAgent()
+	}
+	for _, event := range []string{
+		"registered provider",
+		`selected provider "` + socket + `"`,
+		"disconnected provider",
+		`selected provider "` + fallback + `" (previously "` + socket + `")`,
+		"no responsive SSH agent",
+	} {
+		if strings.Count(logs.String(), event) != 1 {
+			t.Errorf("expected one %q in %q", event, logs.String())
+		}
+	}
+	if strings.Contains(logs.String(), "test-token") {
+		t.Errorf("unexpected provider details in %q", logs.String())
+	}
 }
 
 func TestConnectionScopedProviders(t *testing.T) {

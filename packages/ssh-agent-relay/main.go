@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"log"
 	"net"
 	"os"
 	"os/signal"
@@ -14,6 +15,8 @@ import (
 	"syscall"
 	"time"
 )
+
+var infoLog = log.New(os.Stdout, "ssh-agent-relay: ", log.LstdFlags)
 
 type paths struct {
 	agent, control, signingKey string
@@ -142,6 +145,7 @@ func serve(ctx context.Context, p paths) error {
 		return err
 	}
 	defer agent.Close()
+	infoLog.Printf("listening on agent %q and control %q", p.agent, p.control)
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	providers := newRegistry(p, token)
