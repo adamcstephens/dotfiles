@@ -26,7 +26,9 @@ Fall back to `grep` only for text patterns that are not symbols (string literals
 
 ## Module Placement
 
-Prefer adding functions to an existing module whose responsibility fits the behavior. Before creating a module, review nearby modules for a suitable home. Do not create a narrowly scoped module merely to hold a small helper; introduce one when the behavior warrants a distinct responsibility or boundary.
+You SHOULD add functions and capabilities to an existing module whose responsibility fits the behavior. You SHOULD NOT create a new module when an existing one is relevant and can be extended.
+
+Before creating a module, review nearby modules for a suitable home. Do not create a narrowly scoped module merely to hold a small helper; introduce one when the behavior warrants a distinct responsibility or boundary.
 
 ## Module Documentation
 
@@ -34,9 +36,13 @@ For every new or materially changed production Elixir module, review its `@modul
 
 Describe the module’s responsibility, intended use, and important constraints. Use `@moduledoc false` only for intentionally undocumented modules, and explain those exclusions in the review.
 
+## Maps
+
+You MUST NOT use plain maps. Create structs or use the application schema system (e.g. Ash resources or Ecto schemas). See Struct Usage.
+
 ## Struct Usage
 
-Always define structured data with the `typedstruct` library. Never use bare maps for struct-like data, and never use `defstruct`.
+You MUST define structured data with the `typed_struct` library when not using a schema system. You MUST NOT use `defstruct`.
 
 ```elixir
 # Good
@@ -51,10 +57,10 @@ defmodule MyModule do
 end
 ```
 
-Ensure `typedstruct` is installed in `mix.exs`:
+Ensure `typed_struct` is installed in `mix.exs`:
 
 ```elixir
-{:typedstruct, "~> 0.5"}
+{:typedstruct, "~> 0.3"}
 ```
 
 ```elixir
@@ -69,7 +75,7 @@ end
 user = %{name: "Jane", email: "jane@example.com", age: 30}
 ```
 
-Access struct fields using dot notation (`struct.field`) when struct presence is guaranteed, never bracket notation (`struct[:field]`).
+You MUST access struct fields using dot notation (`struct.field`) when struct presence is guaranteed, never bracket notation (`struct[:field]`).
 
 ## Nil-Safe Struct Field Lookup
 
@@ -279,7 +285,7 @@ status = status_or_pending(params)
 
 ## With Statements
 
-Always handle failed matches and errors in `with` expressions using an `else` branch.
+You MUST handle failed matches and errors in `with` expressions using an `else` branch.
 
 ```elixir
 # Good
@@ -306,7 +312,7 @@ end
 
 ## Logging
 
-Logger messages should be structured, with relevant information included as discrete fields. Field values must be simple strings or safely converted to strings—a log should never crash, and output should be parseable as simple key/value JSON fields:
+Logger messages SHOULD be structured, with relevant information included as discrete fields. Field values MUST be simple strings or safely converted to strings—a log should never crash, and output should be parseable as simple key/value JSON fields:
 
 ```elixir
 # Good - structured with simple string values
@@ -325,11 +331,11 @@ Logger.error(msg: "Failed", data: some_struct, error: an_error_tuple)
 
 ## Typespecs
 
-Never add `@spec` or `@type` annotations. The `typedstruct` library handles type definitions for structs. Do not add typespecs to functions.
+You MUST NOT add `@spec` or `@type` annotations. The `typedstruct` library handles type definitions for structs. Do NOT add typespecs to functions.
 
 ## Callback Implementations
 
-Always use explicit module names with `@impl`, not `@impl true`:
+You MUST use explicit module names with `@impl`, not `@impl true`:
 
 ```elixir
 # Good - explicit module
@@ -354,7 +360,7 @@ This makes it clear which behaviour the callback implements, especially in modul
 
 ## List Literals
 
-Always write lists using standard list literal syntax:
+You MUST write lists using standard list literal syntax:
 
 ```elixir
 # Good - atom list
@@ -368,7 +374,7 @@ Do not use sigils for lists (for example, avoid `~w(name email age)a` and `~w(al
 
 ## Code Formatting
 
-Always run `mix format` after changes:
+You MUST run `mix format` after changes:
 
 ```bash
 # Format all code
