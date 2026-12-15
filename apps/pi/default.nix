@@ -32,9 +32,15 @@ in
     pi-coding-agent-wrapped
   ];
 
+  smfh.xdg.config.files = {
+    "pi/agent/AGENTS.md".source = config.smfh.xdg.config.files."agents/AGENTS.md".source;
+    "pi/agent/commands".source = config.smfh.xdg.config.files."agents/commands".source;
+    "pi/agent/skills".source = config.smfh.xdg.config.files."agents/skills".source;
+  };
+
   xdg.configFile = {
-    "pi/agent/npm/package.json".source = ./pi/package.json;
-    "pi/agent/npm/package-lock.json".source = ./pi/package-lock.json;
     "pi/agent/npm/node_modules".source = "${pi-extensions}/node_modules";
+    "pi/agent/npm/package-lock.json".source = ./pi/package-lock.json;
+    "pi/agent/npm/package.json".source = ./pi/package.json;
   };
 }
