@@ -11,6 +11,7 @@
     "allow": [
       "~/.config/claude",
       "~/.config/claude-personal",
+      "~/.config/codex",
       "~/.config/omp",
       "~/.local/share/atuin",
       "~/.local/share/dotvim",
@@ -44,6 +45,11 @@
       "~/.ssh/signing-key.pub",
       { "path": "~/.ssh/ssh-auth.sock", "when": "macos" }
     ],
-    "suppress_save_prompt": ["~/Applications", "~/projects", "~/tmp"]
+    "suppress_save_prompt": [
+      "~/Applications",
+      "~/projects",
+      "~/tmp",
+      "~/.codex"
+    ]
   }
 }
