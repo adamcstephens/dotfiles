@@ -44,9 +44,11 @@ lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && !config.dotfiles.nixosManaged) {
     };
   };
 
-  home.activation.dotfiles-sync = lib.hm.dag.entryAfter [ "reloadSystemd" ] ''
+  home.activation.dotfiles-sync = lib.hm.dag.entryBefore [ "checkSmfhLinks" ] ''
     if ${config.systemd.user.systemctlPath} --user --quiet is-active default.target; then
-      run ${config.systemd.user.systemctlPath} --user --no-block start dotfiles-sync.service
+      if ! run ${config.systemd.user.systemctlPath} --user start dotfiles-sync.service; then
+        errorEcho "Warning: dotfiles sync failed; checking the existing checkout" >&2
+      fi
     fi
   '';
 }
