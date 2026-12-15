@@ -10,6 +10,10 @@
     "description": "Adam's personal additions to the Bitfreighter profiles"
   },
   "filesystem": {
-    "read": ["~/.orca", "~/.CFUserTextEncoding"]
+    "read": ["~/.orca", "~/.CFUserTextEncoding"],
+    "suppress_save_prompt": [
+      "~/.config/claude.lock",
+      "~/Applications/Claude Code URL Handler.app/Contents/MacOS/claude"
+    ]
   }
 }
