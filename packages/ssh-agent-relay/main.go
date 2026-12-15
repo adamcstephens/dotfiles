@@ -5,7 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net"
 	"os"
 	"os/signal"
@@ -16,7 +16,10 @@ import (
 	"time"
 )
 
-var infoLog = log.New(os.Stdout, "ssh-agent-relay: ", log.LstdFlags)
+var (
+	infoLog  = slog.New(slog.NewTextHandler(os.Stdout, nil))
+	errorLog = slog.New(slog.NewTextHandler(os.Stderr, nil))
+)
 
 type paths struct {
 	agent, control, signingKey string
@@ -58,7 +61,7 @@ func run(args []string) error {
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "ssh-agent-relay:", err)
+		errorLog.Error("ssh-agent-relay failed", "error", err)
 		os.Exit(1)
 	}
 }
@@ -145,7 +148,7 @@ func serve(ctx context.Context, p paths) error {
 		return err
 	}
 	defer agent.Close()
-	infoLog.Printf("listening on agent %q and control %q", p.agent, p.control)
+	infoLog.Info("listening", "agent", p.agent, "control", p.control)
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	providers := newRegistry(p, token)

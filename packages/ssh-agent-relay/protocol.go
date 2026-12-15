@@ -112,11 +112,11 @@ func (r *router) logSelection(path string) {
 		return
 	}
 	if path == "" {
-		infoLog.Printf("%v (previously %q)", noProvider, r.lastSelection)
+		infoLog.Info(noProvider.Error(), "previous", r.lastSelection)
 	} else if r.lastSelection == "" {
-		infoLog.Printf("selected provider %q", path)
+		infoLog.Info("provider selected", "path", path)
 	} else {
-		infoLog.Printf("selected provider %q (previously %q)", path, r.lastSelection)
+		infoLog.Info("provider changed", "from", r.lastSelection, "to", path)
 	}
 	r.lastSelection = path
 }

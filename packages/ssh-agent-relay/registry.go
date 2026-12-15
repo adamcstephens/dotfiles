@@ -65,14 +65,14 @@ func (r *registry) register(c net.Conn) {
 	p := &provider{req.Path}
 	r.mu.Lock()
 	r.live = append(r.live, p)
-	infoLog.Printf("registered provider %q", p.path)
+	infoLog.Info("provider registered", "path", p.path)
 	r.mu.Unlock()
 	r.notify()
 	defer func() {
 		r.mu.Lock()
 		i := slices.Index(r.live, p)
 		r.live = slices.Delete(r.live, i, i+1)
-		infoLog.Printf("disconnected provider %q", p.path)
+		infoLog.Info("provider disconnected", "path", p.path)
 		r.mu.Unlock()
 		r.notify()
 	}()

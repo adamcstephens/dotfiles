@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"strings"
 	"syscall"
@@ -21,10 +20,10 @@ func refreshSigningKey(ctx context.Context, path string, changed <-chan struct{}
 		}
 		if err == nil && key != "" && key != last {
 			if err := writeSigningKey(path, key); err != nil {
-				fmt.Fprintln(os.Stderr, "ssh-agent-relay: updating signing key:", err)
+				errorLog.Error("failed to update signing key", "path", path, "error", err)
 			} else {
 				last = key
-				infoLog.Printf("updated signing key %q", path)
+				infoLog.Info("signing key updated", "path", path)
 			}
 		}
 		select {

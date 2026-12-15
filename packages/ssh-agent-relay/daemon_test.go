@@ -1,15 +1,17 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
+	"maps"
 	"net"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 )
@@ -67,9 +69,10 @@ func lease(t *testing.T, r *registry, path string, wantAccepted bool) func() {
 }
 
 func TestProviderLogs(t *testing.T) {
-	var logs strings.Builder
-	defer infoLog.SetOutput(infoLog.Writer())
-	infoLog.SetOutput(&logs)
+	var logs bytes.Buffer
+	original := infoLog
+	defer func() { infoLog = original }()
+	infoLog = slog.New(slog.NewJSONHandler(&logs, nil))
 
 	handle := replyWith(func([]byte) []byte { return identityPacket() })
 	socket, fallback := protocolSocket(t, handle), protocolSocket(t, handle)
@@ -94,19 +97,26 @@ func TestProviderLogs(t *testing.T) {
 	for range 2 {
 		r.selectAgent()
 	}
-	for _, event := range []string{
-		"registered provider",
-		`selected provider "` + socket + `"`,
-		"disconnected provider",
-		`selected provider "` + fallback + `" (previously "` + socket + `")`,
-		"no responsive SSH agent",
+	events := json.NewDecoder(&logs)
+	for _, want := range []map[string]string{
+		{"msg": "provider registered", "path": socket},
+		{"msg": "provider selected", "path": socket},
+		{"msg": "provider disconnected", "path": socket},
+		{"msg": "provider changed", "from": socket, "to": fallback},
+		{"msg": noProvider.Error(), "previous": fallback},
 	} {
-		if strings.Count(logs.String(), event) != 1 {
-			t.Errorf("expected one %q in %q", event, logs.String())
+		var got map[string]string
+		if err := events.Decode(&got); err != nil {
+			t.Fatal(err)
+		}
+		delete(got, "time")
+		want["level"] = "INFO"
+		if !maps.Equal(got, want) {
+			t.Errorf("got %v, want %v", got, want)
 		}
 	}
-	if strings.Contains(logs.String(), "test-token") {
-		t.Errorf("unexpected provider details in %q", logs.String())
+	if events.More() {
+		t.Error("unexpected extra provider events")
 	}
 }
 
