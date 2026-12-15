@@ -47,21 +47,7 @@ in
     ../apps/paseo
     ../apps/ssh
 
-    # ../apps/dunst
-    # ../apps/gammastep
-    # ../apps/hypridle
-    # ../apps/ironbar
-    # ../apps/kanshi
-    # ../apps/newsboat
     # ../apps/niri
-    # ../apps/pinnacle
-    # ../apps/rofi
-    # ../apps/swayidle
-    # ../apps/swayosd
-    # ../apps/todoman
-    # ../apps/vdirsyncer
-    # ../apps/walker
-    # ../apps/waybar
   ];
 
   dotfiles = {

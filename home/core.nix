@@ -25,15 +25,12 @@
     ../apps/jjui
     ../apps/jujutsu
     ../apps/neovim
-    # TODO HM module ../apps/nix
     ../apps/ripgrep
     ../apps/shellcheck
     ../apps/sower
     ../apps/ssh
     ../apps/starship
     ../apps/tmux
-    ../apps/tmuxinator
-    # Disable to clear current managed dir ../apps/zellij
     ../apps/zsh
 
     (
