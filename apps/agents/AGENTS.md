@@ -77,3 +77,15 @@ omp: add puppeteer support
  ```
 
  Choose the primary affected component as the scope. Do not capitalize the title, omit the scope, or use generic titles such as 'Update configuration'.
+
+ ### Pull request descriptions
+
+Only create pull request descriptions in personal and work projects. Submissions to third-party or upstream projects SHOULD NOT have a PR description written by you without approval.
+
+Keep PR descriptions short. I read the diff myself, so the description only needs to say what the change is for. If the code isn't clear enough then focus on that and not explaining it away in the description.
+
+- Start with the ticket line (`Fixes EX-123.`), then one to two sentences of prose on what changes and why.
+- No headers, tables or bullet lists. Leave out the walk through the diff, the root-cause investigation, how it was tested, and known limits.
+- Add one line each, only when they apply:
+  - security/SOC 2 impact: access changes, new data stores, exports.
+  - Rollout: anything a human must do before or after deploy including relevant feature flags.
