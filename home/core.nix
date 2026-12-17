@@ -120,6 +120,7 @@
       EDITOR = "${config.home.homeDirectory}/.dotfiles/bin/editor";
       OP_BIOMETRIC_UNLOCK_ENABLED = "true";
       PAGER = "${config.home.homeDirectory}/.dotfiles/bin/pager";
+      SYSTEMD_LESS = "FRXMK";
       XDG_CONFIG_HOME = config.xdg.configHome;
       XDG_DATA_DIRS = "${config.home.profileDirectory}/share:\${XDG_DATA_DIRS}";
     };
