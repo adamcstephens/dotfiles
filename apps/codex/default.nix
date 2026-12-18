@@ -24,6 +24,7 @@ in
   ];
 
   smfh.xdg.config.files = {
+    "codex/config.toml".source = dotlib.source "apps/codex/config.toml";
     "codex/AGENTS.md".source = config.smfh.xdg.config.files."agents/AGENTS.md".source;
     "codex/hooks.json".source = dotlib.source "apps/codex/hooks.json";
     "codex/rules".source = dotlib.source "apps/codex/rules";
