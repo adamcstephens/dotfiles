@@ -36,6 +36,7 @@ in
 
     # desktop
     ../apps/mimeapps
+    ../apps/niri
     ../apps/noctalia
     ../apps/river
     ../apps/shikane
@@ -46,8 +47,6 @@ in
     ../apps/halloy
     ../apps/paseo
     ../apps/ssh
-
-    # ../apps/niri
   ];
 
   dotfiles = {
