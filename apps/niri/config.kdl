@@ -11,8 +11,7 @@ input {
     touchpad {
         // off
         tap
-        // dwt
-        // dwtp
+        dwt
         // drag false
         // drag-lock
         natural-scroll
