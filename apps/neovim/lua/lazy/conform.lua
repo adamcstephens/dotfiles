@@ -16,7 +16,6 @@ return {
         -- heex = { "mix" },
         javascript = { "prettier" },
         json = { "biome" },
-        kdl = { "kdlfmt" },
         lua = { "stylua" },
         just = { "just" },
         nix = function(bufnr)
