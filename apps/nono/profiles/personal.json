@@ -2,10 +2,26 @@
   "extends": ["dotfiles/nix", "dotfiles/network"],
   "meta": {
     "name": "personal",
-    "description": "Adam's personal profile"
+    "version": "",
+    "description": "Adam's personal profile",
+    "author": null
   },
-  "environment": {
-    "set_vars": { "HISTFILE": "", "fish_history": "" }
+  "security": {
+    "signal_mode": null,
+    "process_info_mode": null,
+    "ipc_mode": null,
+    "capability_elevation": null,
+    "approval_backends": {},
+    "approval_defaults": null,
+    "wsl2_proxy_policy": null
+  },
+  "groups": {
+    "include": [],
+    "exclude": []
+  },
+  "commands": {
+    "allow": [],
+    "deny": []
   },
   "filesystem": {
     "allow": [
@@ -13,6 +29,7 @@
       "~/.config/claude-personal",
       "~/.config/codex",
       "~/.config/omp",
+      "~/.config/pi/agent",
       "~/.local/share/atuin",
       "~/.local/share/dotvim",
       "~/.local/state/dotvim"
@@ -33,17 +50,23 @@
       "~/git",
       "~/Library/Application Support/forgejo-cli.forgejo-cli/"
     ],
+    "allow_file": [],
     "read_file": ["~/.bashrc"],
+    "write_file": [],
     "unix_socket": [
       "~/.local/share/atuin/atuin.sock",
-      { "path": "~/.ssh/ssh-auth.sock", "when": "macos" },
-      { "path": "$XDG_RUNTIME_DIR/ssh-auth.sock", "when": "linux" }
+      "$XDG_RUNTIME_DIR/ssh-auth.sock"
     ],
+    "unix_socket_bind": [],
+    "unix_socket_dir": [],
+    "unix_socket_dir_bind": [],
+    "unix_socket_subtree": [],
+    "unix_socket_subtree_bind": [],
+    "deny": [],
     "bypass_protection": [
       "~/.dotfiles/apps/zsh/zshrc",
       "~/.config/fish",
-      "~/.ssh/signing-key.pub",
-      { "path": "~/.ssh/ssh-auth.sock", "when": "macos" }
+      "~/.ssh/signing-key.pub"
     ],
     "suppress_save_prompt": [
       "~/Applications",
@@ -51,5 +74,59 @@
       "~/tmp",
       "~/.codex"
     ]
-  }
+  },
+  "network": {
+    "block": false,
+    "allow_http2": false,
+    "allow_domain": [],
+    "deny_domain": [],
+    "open_port": [],
+    "open_port_range": [],
+    "listen_port": [],
+    "listen_port_range": [],
+    "connect_port": [],
+    "no_proxy": [],
+    "custom_credentials": {},
+    "tls_intercept": null,
+    "upstream_proxy": null,
+    "upstream_bypass": [],
+    "approval_backends": {},
+    "approval_defaults": null
+  },
+  "diagnostics": {
+    "suppress_system_services": [],
+    "redaction": {
+      "extra_env_vars": []
+    },
+    "network_denial_audit": {}
+  },
+  "linux": {
+    "af_unix_mediation": null,
+    "sandbox_policy": null
+  },
+  "env_credentials": {},
+  "environment": {
+    "deny_vars": [],
+    "case_insensitive_vars": false,
+    "set_vars": {
+      "fish_history": "",
+      "HISTFILE": ""
+    }
+  },
+  "credential_capture": {},
+  "credential_providers": {},
+  "credential_routes": [],
+  "workdir": {
+    "access": "none"
+  },
+  "hooks": {},
+  "session_hooks": {},
+  "rollback": {
+    "exclude_patterns": [],
+    "exclude_globs": []
+  },
+  "skipdirs": [],
+  "packs": [],
+  "command_args": [],
+  "unsafe_macos_seatbelt_rules": []
 }
