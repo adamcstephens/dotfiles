@@ -135,7 +135,7 @@ func TestRegisterSkipsManagedSockets(t *testing.T) {
 	t.Setenv("XDG_RUNTIME_DIR", dir)
 	t.Setenv("HOME", dir)
 	p := relayPaths(dir, dir, runtime.GOOS)
-	for _, path := range append(p.fallbacks, p.agent, filepath.Join(dir, "ssh-agent"), filepath.Join(dir, "tuios", "agent-test.sock"), filepath.Join(dir, "com.apple.launchd.test", "Listeners")) {
+	for _, path := range append(p.fallbacks, p.agent, filepath.Join(dir, "ssh-agent"), filepath.Join(dir, "gcr", "ssh"), filepath.Join(dir, "tuios", "agent-test.sock"), filepath.Join(dir, "com.apple.launchd.test", "Listeners")) {
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)
 		}

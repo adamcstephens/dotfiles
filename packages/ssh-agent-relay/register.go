@@ -169,12 +169,14 @@ func localOnlySocket(path string) bool {
 		return true
 	}
 	if dir := os.Getenv("XDG_RUNTIME_DIR"); dir != "" {
-		local := filepath.Join(dir, "ssh-agent")
-		if real == local || path == local {
-			return true
+		for _, local := range []string{filepath.Join(dir, "ssh-agent"), filepath.Join(dir, "gcr", "ssh")} {
+			if real == local || path == local {
+				return true
+			}
+			if resolved, err := filepath.EvalSymlinks(local); err == nil && real == resolved {
+				return true
+			}
 		}
-		resolved, err := filepath.EvalSymlinks(local)
-		return err == nil && real == resolved
 	}
 	return false
 }
