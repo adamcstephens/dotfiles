@@ -90,7 +90,8 @@ return {
             fzf_opts = {
               ["--multi"] = true,
               ["--scheme"] = "path",
-              ["--no-sort"] = true,
+              ["--no-sort"] = false,
+              ["--tiebreak"] = "index",
             },
           })
         end,
