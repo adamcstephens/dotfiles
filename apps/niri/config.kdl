@@ -136,6 +136,11 @@ window-rule {
     clip-to-geometry true
 }
 
+window-rule {
+    match app-id=r#"^sh\.paseo\.gpui$"#
+    tiled-state true
+}
+
 binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
 
