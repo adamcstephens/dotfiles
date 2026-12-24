@@ -1,40 +1,41 @@
 {
-  lib,
-  rustPackages_1_100,
-  fetchFromGitHub,
-  callPackage,
-  gitMinimal,
-  pkg-config,
-  wrapGAppsHook3,
-  makeWrapper,
   atk,
   cairo,
+  callPackage,
+  cctools,
+  coreutils,
+  fetchFromGitHub,
   fontconfig,
   freetype,
   gdk-pixbuf,
+  getent,
+  gitMinimal,
   glib,
   glib-networking,
   gtk3,
+  installShellFiles,
+  lib,
   libgit2,
+  libicns,
   libsoup_3,
-  libxkbcommon,
-  pango,
-  sqlite,
-  vulkan-loader,
-  webkitgtk_4_1,
-  zlib,
-  stdenv,
-  wayland,
   libx11,
   libxcb,
-  zig_0_17,
+  libxkbcommon,
+  makeWrapper,
   nix-update-script,
   openssh,
-  getent,
-  coreutils,
+  pango,
+  pkg-config,
   python3,
-  cctools,
-  libicns,
+  rustPackages_1_100,
+  sqlite,
+  stdenv,
+  vulkan-loader,
+  wayland,
+  webkitgtk_4_1,
+  wrapGAppsHook3,
+  zig_0_17,
+  zlib,
 }:
 
 let
@@ -79,6 +80,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     pkg-config
     rustPlatform.bindgenHook
     makeWrapper
+    installShellFiles
     gitMinimal
     python3
     zig_0_17
@@ -171,6 +173,15 @@ rustPlatform.buildRustPackage (finalAttrs: {
     mkdir --parents "$gui/bin" "$server/bin"
     mv "$out/bin/muxy-app" "$gui/bin/"
     mv "$out/bin/muxy-server" "$server/bin/"
+  ''
+  + lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
+    for shell in bash zsh fish; do
+      "$out/bin/muxy" completion "$shell" > "muxy-$shell-completion"
+    done
+    installShellCompletion --cmd muxy \
+      --bash muxy-bash-completion \
+      --zsh muxy-zsh-completion \
+      --fish muxy-fish-completion
   ''
   + lib.optionalString stdenv.hostPlatform.isDarwin ''
     app="$gui/Applications/Muxy.app"
