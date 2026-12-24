@@ -50,8 +50,8 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "muxy";
-  version = "2.7.0";
-  buildNumber = "1542";
+  version = "2.7.1";
+  buildNumber = "1553";
   __structuredAttrs = true;
 
   outputs = [
@@ -65,7 +65,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     owner = "muxy-app";
     repo = "muxy";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-uoWfr2xlHcU3vTrrTvNDE4kOtlOFTHkpKnCRXiC4ZgY=";
+    hash = "sha256-tKjOmXSer6oVXyUhsjdfNB93vYotZR/0W0dEJGfNk18=";
   };
 
   cargoHash = "sha256-ARroqAa8H+CjQF+fW+dDTXQaWh5Scwatnctd3de3JKc=";
