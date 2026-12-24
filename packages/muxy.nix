@@ -175,13 +175,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     mv "$out/bin/muxy-server" "$server/bin/"
   ''
   + lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
-    for shell in bash zsh fish; do
-      "$out/bin/muxy" completion "$shell" > "muxy-$shell-completion"
-    done
     installShellCompletion --cmd muxy \
-      --bash muxy-bash-completion \
-      --zsh muxy-zsh-completion \
-      --fish muxy-fish-completion
+      --bash <("$out/bin/muxy" completion bash) \
+      --fish <("$out/bin/muxy" completion fish) \
+      --zsh <("$out/bin/muxy" completion zsh)
   ''
   + lib.optionalString stdenv.hostPlatform.isDarwin ''
     app="$gui/Applications/Muxy.app"
