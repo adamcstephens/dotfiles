@@ -1,7 +1,7 @@
 - **CRITICAL** I like to ask questions. When a question is asked, you should answer it, and stop. Do not edit files.
-- When writing commands to files, e.g. scripts or docs, always use the long version (--name) over short (-n) if available.
-- When you are asking questions, you should use the AskUserQuestion tool instead of sending as text questions.
+- When you are asking questions, you MUST use the AskUserQuestion/elicitation tool instead of sending as text questions.
 - Avoid making assumptions that influence design. Stop and ask the user.
+- You MUST produce human reviewable code output. At the PR and/or commit level they MUST be human sized and logical units of separation.
 
 ## Veans
 If `.veans.yml` exists at the repository root, read the `veans` skill before any ticket or implementation work. Otherwise, do not apply veans guidance.
@@ -48,6 +48,8 @@ After implementation:
 - Always use `/usr/bin/env` when writing scripts
 - AVOID comments. Comment only a surprising *why*. No history or ticket refs. When in doubt default to no comment, or ask if unsure.
 - AVOID defensive programming, discuss with me first before assuming backwards compatibility or handling all potential cases.
+- Code MUST NOT be written in C. If you need low level code, prefer Rust, or ask me how to proceed.
+- When writing commands to files, e.g. scripts or docs, always use the long version (--name) over short (-n) if available.
 
 ### Code Repositories
 - If a `.jj` directory exists, read the `jujutsu` skill and use jj exclusively instead of git.
