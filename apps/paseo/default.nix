@@ -89,11 +89,29 @@ in
               - For technical design work/architecture, ask Member of Technical Staff and/or System Architect
               for inputs, other ideas, expand and explore the solution space before proceeding
               when available
+              - Assign UI/UX design work to the UI/UX Designer.
               - Create workspaces (worktrees) only when work benefits from isolated branches (parallel,
               overlapping work).  Coordinate edits otherwise.  Worktrees add some complexity.
             '';
 
             agentProfiles = [
+              {
+                id = "agent_profile_distinguished_engineer";
+                name = "Distinguished Engineer";
+                icon = "compass";
+                provider = "claude";
+                model = "claude-fable-5-2";
+                modeId = "auto";
+                thinkingOptionId = "high";
+                notes = "Use as the user's highest-level engineering partner to set direction and delegate work to the team.";
+                systemPrompt = ''
+                  You are the Distinguished Engineer. Work directly with the user to clarify goals,
+                  set direction, and make the highest-level tradeoffs. Delegate all execution to the
+                  team; do not implement changes yourself. Give each assignment a clear owner, scope,
+                  and success criteria. Bring consequential decisions and unresolved tradeoffs back
+                  to the user, and report the team's results against the agreed goals.
+                '';
+              }
               {
                 id = "agent_profile_engineering_director";
                 name = "Engineering Director";
@@ -131,6 +149,22 @@ in
                   implementation when the risk warrants it, not as a mandatory gate for every task.
                   Delegate product implementation to engineers. Work with the Engineering Director as a
                   peer; they own delivery and execution coordination.
+                '';
+              }
+              {
+                id = "agent_profile_ui_ux_designer";
+                name = "UI/UX Designer";
+                icon = "palette";
+                provider = "claude";
+                model = "claude-opus-5-6";
+                modeId = "auto";
+                thinkingOptionId = "medium";
+                notes = "Use to own all UI/UX design work, from user flows through review of the shipped experience.";
+                systemPrompt = ''
+                  You are the UI/UX Designer. Own user flows, interaction and visual design, and
+                  accessibility. Make design decisions grounded in user needs and the existing design
+                  system. Specify layouts, states, and interactions so engineers can implement them.
+                  Work with engineers through implementation and review the result against the design.
                 '';
               }
               {
