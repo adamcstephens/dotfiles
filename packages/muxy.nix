@@ -106,6 +106,14 @@ rustPlatform.buildRustPackage (finalAttrs: {
   ];
 
   postPatch = ''
+    substituteInPlace crates/muxy-app-core/src/settings/document.rs \
+      --replace-fail 'pub(crate) fn atomic_write(path: &Path, source: &str) -> Result<()> {' \
+      'pub(crate) fn atomic_write(path: &Path, source: &str) -> Result<()> {
+        let target = path
+            .is_symlink()
+            .then(|| muxy_core::files::canonicalize(path))
+            .transpose()?;
+        let path = target.as_deref().unwrap_or(path);'
     substituteInPlace crates/muxy-app/src/model/remote_updates.rs \
       --replace-fail '/usr/bin:/bin' '${coreutils}/bin:/bin'
     substituteInPlace crates/muxy-app/src/model/tests/manage_servers/updates.rs \
