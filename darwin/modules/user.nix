@@ -22,11 +22,6 @@
 
       dotfiles.apps.paseo = {
         daemon.enable = true;
-
-        profiles = {
-          claude = true;
-          omp = false;
-        };
       };
 
       home = {

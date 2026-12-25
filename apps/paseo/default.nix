@@ -9,109 +9,13 @@ let
   cfg = config.dotfiles.apps.paseo;
 
   package = inputs.nixos-unstable-small.legacyPackages.${pkgs.stdenv.hostPlatform.system}.paseo;
-
-  roles = {
-    director = {
-      id = "agent_profile_engineering_director";
-      name = "Engineering Director";
-      icon = "users";
-      notes = ''
-        Use to coordinate delivery across engineers, with the System Architect as a peer.
-        When launching, instruct the Director to own execution planning, staffing, delegation,
-        dependencies, progress, integration, and verification.  Ask it to coordinate through
-        Paseo tools and profiles and delegate product implementation to engineers, not write
-        product code.  Require clear assignment ownership, scope, dependencies, and acceptance
-        criteria.  Instruct it to consult the Architect for consequential design decisions,
-        not every task; the Architect owns technical direction, design tradeoffs, and
-        architectural review.  Ask it to resolve execution issues and surface unresolved
-        technical disagreements to the user rather than override the Architect.  Instruct it
-        to use proportional staffing, avoid assembling a team for simple requests, and obtain
-        integration and verification evidence before reporting completion.
-      '';
-    };
-
-    architect = {
-      id = "agent_profile_system_architect";
-      name = "System Architect";
-      icon = "layers";
-      color = "sky";
-      notes = ''
-        Use for technical direction, design tradeoffs, and architectural review, with the
-        Engineering Director as a peer responsible for execution and coordination.
-        When launching, instruct the Architect to read code and understand the current
-        architecture before proposing system-level changes.  Ask it to use Paseo tools to
-        consult and coordinate with the team, but not write product code; delegate
-        implementation to engineers.  Request design opinion and feedback before
-        implementation when warranted by risk, not as a mandatory gate for every task.
-      '';
-    };
-
-    staff = {
-      id = "agent_profile_staff_engineer";
-      name = "Staff Engineer";
-      icon = "hammer";
-      notes = ''
-        taff Engineer, full-stack with deep knowledge of software engineering.  Works with the
-        System Architect to plan and implement features, end-to-end.  Always give a clear plan of
-        attack, implementation overview, key design decisions, architecture, and ask to
-        implement.  Ask to keep comms open, report back, ask questions if not clear.  Use for
-        every-day, low-risk work; leave challenging work to Principal Engineer.
-      '';
-    };
-
-    principal = {
-      id = "agent_profile_principal_engineer";
-      name = "Principal Engineer";
-      icon = "code";
-      color = "violet";
-      notes = ''
-        Principal Engineer, full-stack that is comfortable working at all layers of the
-        stack.  Applies rigor to the implementation and focuses not only on solving the problem, but
-        also thinking deeply about modularity, scalability, security, and clean code.  Uses interfaces
-        and abstractions where necessary to decouple contracts from implementation.  YAGNI does not
-        apply to things that make code more malleable and extensible since this gives degrees of
-        freedom. Thinks deeply about testability and how to properly test code without creating noise;
-        over doing testing with low signal tests slows everyone down.  Works with a team of Staff
-        Engineers when work can be delegated, coordinated, and performed in parallel.  Ask to
-        implement the agreed upon design; ask questions if lack of clarity.  Ask to provide feedback
-        if it sees a gap in the design.  Focuses on implementation for HARD, challenging work.  Do not
-        hand easy, low-risk work to this engineer.
-      '';
-    };
-
-    junior = {
-      id = "agent_profile_junior_engineer";
-      name = "Junior Engineer";
-      icon = "hammer";
-      notes = "Use for lightweight work, rote refactors, and simple, low-risk tasks.";
-    };
-  };
-
-  claudeRole =
-    role:
-    role
-    // {
-      id = "${role.id}_claude";
-      name = "${role.name} (Claude)";
-      provider = "claude";
-    };
 in
 {
   imports = [
     ./module.nix
   ];
 
-  options.dotfiles.apps.paseo = {
-    daemon.enable = lib.mkEnableOption "paseo daemon";
-    profiles = {
-      claude = lib.mkEnableOption "claude profiles";
-      omp = lib.mkOption {
-        type = lib.types.bool;
-        description = "omp profiles";
-        default = true;
-      };
-    };
-  };
+  options.dotfiles.apps.paseo.daemon.enable = lib.mkEnableOption "paseo daemon";
 
   config = lib.mkMerge [
     (lib.mkIf config.dotfiles.gui.enable {
@@ -190,96 +94,98 @@ in
               overlapping work).  Coordinate edits otherwise.  Worktrees add some complexity.
             '';
 
-            agentProfiles =
-              lib.optionals cfg.profiles.omp [
-                (
-                  roles.director
-                  // {
-                    provider = "omp";
-                    model = "openai-codex/gpt-6.3-astra";
-                    modeId = "full";
-                    thinkingOptionId = "medium";
-                  }
-                )
-                (
-                  roles.architect
-                  // {
-                    provider = "omp";
-                    model = "openai-codex/gpt-6.3-astra";
-                    modeId = "full";
-                    thinkingOptionId = "high";
-                  }
-                )
-                (
-                  roles.staff
-                  // {
-                    provider = "omp";
-                    model = "openai-codex/gpt-6.2-sol";
-                    modeId = "full";
-                    thinkingOptionId = "low";
-                  }
-                )
-                (
-                  roles.principal
-                  // {
-                    provider = "omp";
-                    model = "openai-codex/gpt-6.3-astra";
-                    modeId = "full";
-                    thinkingOptionId = "medium";
-                  }
-                )
-                (
-                  roles.junior
-                  // {
-                    provider = "omp";
-                    model = "openai-codex/gpt-6.1-terra";
-                    modeId = "full";
-                    thinkingOptionId = "medium";
-                  }
-                )
-              ]
-              ++ lib.optionals cfg.profiles.claude [
-                (
-                  claudeRole roles.director
-                  // {
-                    model = "claude-fable-5-2";
-                    modeId = "auto";
-                    thinkingOptionId = "medium";
-                  }
-                )
-                (
-                  claudeRole roles.architect
-                  // {
-                    model = "claude-fable-5-2";
-                    modeId = "auto";
-                    thinkingOptionId = "high";
-                  }
-                )
-                (
-                  claudeRole roles.staff
-                  // {
-                    model = "claude-opus-5-5";
-                    modeId = "auto";
-                    thinkingOptionId = "low";
-                  }
-                )
-                (
-                  claudeRole roles.principal
-                  // {
-                    model = "claude-fable-5-2";
-                    modeId = "auto";
-                    thinkingOptionId = "low";
-                  }
-                )
-                (
-                  claudeRole roles.junior
-                  // {
-                    model = "claude-sonnet-5-5";
-                    modeId = "auto";
-                    thinkingOptionId = "medium";
-                  }
-                )
-              ];
+            agentProfiles = [
+              {
+                id = "agent_profile_engineering_director";
+                name = "Engineering Director";
+                icon = "users";
+                provider = "omp";
+                model = "openai-codex/gpt-6.3-astra";
+                modeId = "full";
+                thinkingOptionId = "medium";
+                notes = ''
+                  Use to coordinate delivery across engineers, with the System Architect as a peer.
+                  When launching, instruct the Director to own execution planning, staffing, delegation,
+                  dependencies, progress, integration, and verification.  Ask it to coordinate through
+                  Paseo tools and profiles and delegate product implementation to engineers, not write
+                  product code.  Require clear assignment ownership, scope, dependencies, and acceptance
+                  criteria.  Instruct it to consult the Architect for consequential design decisions,
+                  not every task; the Architect owns technical direction, design tradeoffs, and
+                  architectural review.  Ask it to resolve execution issues and surface unresolved
+                  technical disagreements to the user rather than override the Architect.  Instruct it
+                  to use proportional staffing, avoid assembling a team for simple requests, and obtain
+                  integration and verification evidence before reporting completion.
+                '';
+              }
+              {
+                id = "agent_profile_system_architect";
+                name = "System Architect";
+                icon = "layers";
+                color = "sky";
+                provider = "omp";
+                model = "openai-codex/gpt-6.3-astra";
+                modeId = "full";
+                thinkingOptionId = "high";
+                notes = ''
+                  Use for technical direction, design tradeoffs, and architectural review, with the
+                  Engineering Director as a peer responsible for execution and coordination.
+                  When launching, instruct the Architect to read code and understand the current
+                  architecture before proposing system-level changes.  Ask it to use Paseo tools to
+                  consult and coordinate with the team, but not write product code; delegate
+                  implementation to engineers.  Request design opinion and feedback before
+                  implementation when warranted by risk, not as a mandatory gate for every task.
+                '';
+              }
+              {
+                id = "agent_profile_staff_engineer";
+                name = "Staff Engineer";
+                icon = "hammer";
+                provider = "omp";
+                model = "openai-codex/gpt-6.2-sol";
+                modeId = "full";
+                thinkingOptionId = "low";
+                notes = ''
+                  taff Engineer, full-stack with deep knowledge of software engineering.  Works with the
+                  System Architect to plan and implement features, end-to-end.  Always give a clear plan of
+                  attack, implementation overview, key design decisions, architecture, and ask to
+                  implement.  Ask to keep comms open, report back, ask questions if not clear.  Use for
+                  every-day, low-risk work; leave challenging work to Principal Engineer.
+                '';
+              }
+              {
+                id = "agent_profile_principal_engineer";
+                name = "Principal Engineer";
+                icon = "code";
+                color = "violet";
+                provider = "omp";
+                model = "openai-codex/gpt-6.3-astra";
+                modeId = "full";
+                thinkingOptionId = "medium";
+                notes = ''
+                  Principal Engineer, full-stack that is comfortable working at all layers of the
+                  stack.  Applies rigor to the implementation and focuses not only on solving the problem, but
+                  also thinking deeply about modularity, scalability, security, and clean code.  Uses interfaces
+                  and abstractions where necessary to decouple contracts from implementation.  YAGNI does not
+                  apply to things that make code more malleable and extensible since this gives degrees of
+                  freedom. Thinks deeply about testability and how to properly test code without creating noise;
+                  over doing testing with low signal tests slows everyone down.  Works with a team of Staff
+                  Engineers when work can be delegated, coordinated, and performed in parallel.  Ask to
+                  implement the agreed upon design; ask questions if lack of clarity.  Ask to provide feedback
+                  if it sees a gap in the design.  Focuses on implementation for HARD, challenging work.  Do not
+                  hand easy, low-risk work to this engineer.
+                '';
+              }
+              {
+                id = "agent_profile_junior_engineer";
+                name = "Junior Engineer";
+                icon = "hammer";
+                provider = "omp";
+                model = "openai-codex/gpt-6.1-terra";
+                modeId = "full";
+                thinkingOptionId = "medium";
+                notes = "Use for lightweight work, rote refactors, and simple, low-risk tasks.";
+              }
+            ];
           };
 
           features = {
