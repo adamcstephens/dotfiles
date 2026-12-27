@@ -96,7 +96,7 @@ in
     + "/share/icons";
 
   home.packages =
-    config.dotfiles.gui.font.fontconfig.fontDirectories
+    config.dotfiles.gui.font.packages
     ++ [
       pkgs.app2unit
 

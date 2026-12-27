@@ -56,18 +56,15 @@ in
           default = "IBM Plex Sans";
         };
 
-        fontconfig = lib.mkOption {
-          type = lib.types.unspecified;
-          default = pkgs.makeFontsConf {
-            fontDirectories = [
-              pkgs.nerd-fonts.symbols-only
-              pkgs.font-awesome
-              pkgs.ibm-plex
-              pkgs.jetbrains-mono
-              pkgs.noto-fonts
-            ]
-            ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ "/Library/Fonts" ];
-          };
+        packages = lib.mkOption {
+          type = lib.types.listOf lib.types.package;
+          default = [
+            pkgs.nerd-fonts.symbols-only
+            pkgs.font-awesome
+            pkgs.ibm-plex
+            pkgs.jetbrains-mono
+            pkgs.noto-fonts
+          ];
         };
       };
     };
