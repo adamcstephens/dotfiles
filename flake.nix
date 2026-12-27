@@ -48,6 +48,8 @@
         "aarch64-linux"
       ];
 
+      sower.nixos.enable = false;
+
       flake.lib = inputs.nixpkgs.lib;
 
       perSystem =

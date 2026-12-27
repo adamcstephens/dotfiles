@@ -54,15 +54,4 @@ in
       modules = [ common ];
     };
   };
-
-  flake.sowerJobs = {
-    aarch64-linux = {
-      "epi/agents/disk" = self.nixosConfigurations.agents-aarch64.config.system.build.image;
-    };
-    x86_64-linux = {
-      "epi/agents/diskQcow2" = self.nixosConfigurations.agents.config.system.build.epiDiskQcow2;
-      "epi/agents/initrd" = self.nixosConfigurations.agents.config.system.build.initialRamdisk;
-      "epi/agents/kernel" = self.nixosConfigurations.agents.config.system.build.kernel;
-    };
-  };
 }
