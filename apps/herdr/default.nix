@@ -2,13 +2,11 @@
   config,
   dotlib,
   flake,
-  inputs,
   lib,
   pkgs,
   ...
 }:
 let
-  herdrPackages = inputs.nixos-unstable-small.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   relay = flake.packages.${pkgs.stdenv.hostPlatform.system}.ssh-agent-relay;
   herdrConnect = pkgs.writeShellScriptBin "herdr-core" ''
     if [[ $1 == connect && -n $SSH_CONNECTION && ! -v NONO_CAP_FILE && -S $SSH_AUTH_SOCK ]]; then
@@ -18,21 +16,21 @@ let
         export SSH_AUTH_SOCK="$stable"
       fi
     fi
-    exec ${lib.getExe' herdrPackages.herdr-core "herdr-core"} "$@"
+    exec ${pkgs.herdr-core}/bin/herdr-core "$@"
   '';
 in
 {
   home.packages = [
-    herdrPackages.herdr-core
+    pkgs.herdr-core
     (lib.hiPrio herdrConnect)
   ]
-  ++ lib.optional config.dotfiles.gui.enable herdrPackages.herdr-desktop;
+  ++ lib.optional config.dotfiles.gui.enable pkgs.herdr-desktop;
 
   systemd.user.services.herdr-core = {
     Unit.Description = "Herdr Core";
     Service = {
       Type = "simple";
-      ExecStart = "${lib.getExe' herdrPackages.herdr-core "herdr-core"} serve";
+      ExecStart = "${pkgs.herdr-core}/bin/herdr-core serve";
       KillMode = "process";
       Restart = "on-failure";
     };
