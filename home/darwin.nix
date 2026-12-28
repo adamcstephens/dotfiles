@@ -1,6 +1,7 @@
 {
   config,
   flake,
+  lib,
   pkgs,
   ...
 }:
@@ -33,12 +34,16 @@
   launchd.agents.openssh-agent = {
     enable = true;
     config = {
-      ProgramArguments = [
-        "${pkgs.openssh}/bin/ssh-agent"
-        "-D"
-        "-a"
-        "${config.home.homeDirectory}/.ssh/openssh-agent.sock"
-      ];
+      Program =
+        pkgs.writeShellApplication {
+          name = "ssh-agent";
+          runtimeInputs = [ pkgs.openssh ];
+          text = ''
+            rm -f ${config.home.homeDirectory}/.ssh/openssh-agent.sock
+            ssh-agent -D -a ${config.home.homeDirectory}/.ssh/openssh-agent.sock
+          '';
+        }
+        |> lib.getExe;
       KeepAlive = true;
       RunAtLoad = true;
     };
