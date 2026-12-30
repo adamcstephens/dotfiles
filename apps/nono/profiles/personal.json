@@ -55,6 +55,7 @@
     "write_file": [],
     "unix_socket": [
       "~/.local/share/atuin/atuin.sock",
+      "~/.ssh/ssh-auth.sock",
       "$XDG_RUNTIME_DIR/ssh-auth.sock"
     ],
     "unix_socket_bind": [],
@@ -66,6 +67,7 @@
     "bypass_protection": [
       "~/.dotfiles/apps/zsh/zshrc",
       "~/.config/fish",
+      "~/.ssh/ssh-auth.sock",
       "~/.ssh/signing-key.pub"
     ],
     "suppress_save_prompt": [
