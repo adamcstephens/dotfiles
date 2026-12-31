@@ -14,6 +14,7 @@ x-scheme-handler/signalcaptcha=signal.desktop
 image/png=org.gnome.eog.desktop
 image/jpeg=org.gnome.eog.desktop
 x-scheme-handler/bitwarden=bitwarden.desktop
+x-scheme-handler/tidal=.sone-wrapped-handler.desktop
 
 [Added Associations]
 x-scheme-handler/http=firefox.desktop;
