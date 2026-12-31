@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -117,11 +118,9 @@ def tmux_relayout():
     run(f"tmux display-message {shlex.quote(f'relayout: {sized} sized, {skipped} skipped')}")
 
 
-
 def prj_finder(remote: bool = False) -> str:
     command: str
     project: str
-
 
     if remote:
         selected_remote = run(FINDER, input=gen_remotes())
@@ -182,6 +181,46 @@ def tuios_panes(workspace: int, project: str):
     panes = [run(command) for _ in range(3)]
     run(f"tuios send-text --session {session} --window {shlex.quote(panes[0])} 'vim .\n'")
     run(f"tuios focus-window --session {session} {shlex.quote(panes[0])}")
+
+
+def use_herdr():
+    return not (is_tuios or is_tmux or is_zellij or is_kitty) and (
+        "HC_TERMINAL_ID" in os.environ or shutil.which("herdr-app") is not None
+    )
+
+
+def herdr_command(command: str, **args):
+    return run(shlex.join(["herdr-app", "do", command, json.dumps(args)]))
+
+
+def open_herdr_project(folder: str, machine: str):
+    if not machine:
+        run(shlex.join(["zoxide", "add", "--", folder]))
+
+    for space in json.loads(run("herdr-app ls"))["spaces"]:
+        if (space.get("machine") or "") == machine and space.get("folder") == folder:
+            herdr_command("space.select", id=space["id"])
+            return
+
+    path = folder if folder.startswith("/") else folder.replace("\\", "/")
+    name = path.rstrip("/").rsplit("/", 1)[-1] or folder
+    created = json.loads(herdr_command("space.new", machine=machine, name=name, folder=folder))
+    pane = next(
+        (
+            terminal["pane"]
+            for space in json.loads(run("herdr-app ls"))["spaces"]
+            if space["id"] == created["space"]
+            for tab in space["tabs"]
+            if tab["id"] == created["tab"]
+            for terminal in tab["terminals"]
+            if terminal["terminal"] == created["terminal"]
+        ),
+        None,
+    )
+    if pane is None:
+        sys.exit(f"Opened {name}, but could not find its first pane to split.")
+    herdr_command("pane.split", direction="right", pane=pane)
+    herdr_command("pane.focus", pane=pane)
 
 
 def open_project(project: str, remote: bool = False):
@@ -301,7 +340,6 @@ def open_project(project: str, remote: bool = False):
             # send newline
             run("zellij action write 13")
 
-
     elif is_kitty:
         # needs to come after tmux in case tmux in kitty
         existing_tab = existing_tab_index(kitty_active_window()["tabs"], wname)
@@ -381,13 +419,29 @@ def open_ssh():
         sys.exit(1)
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("project", nargs="?", help="path")
     parser.add_argument("--remote", "-r", action="store_true", help="remote")
     parser.add_argument("--ssh", "-s", action="store_true", help="open ssh tab")
     parser.add_argument("--relayout", action="store_true", help="balance tmux three-column windows")
+    parser.add_argument("--herdr-machine", help="open in Herdr on this machine (empty for local)")
     args = parser.parse_args()
+
+    if args.herdr_machine is not None or (not args.relayout and use_herdr()):
+        if args.remote or args.ssh or args.relayout:
+            parser.error("--remote, --ssh and --relayout are not supported in Herdr")
+        if shutil.which("herdr-app") is None:
+            parser.error("cannot reach the Herdr desktop from this shell: herdr-app not found")
+        if args.project is None:
+            if args.herdr_machine is not None:
+                parser.error("--herdr-machine requires a project path")
+            herdr_command("mod.open", name="prj")
+        else:
+            machine = args.herdr_machine or ""
+            folder = args.project if machine else os.path.abspath(args.project)
+            open_herdr_project(folder, machine)
+        return
 
     if is_tuios and (args.remote or args.ssh):
         parser.error("--remote and --ssh are not supported in tuios")
@@ -414,3 +468,7 @@ if __name__ == "__main__":
 
     print(f":: Opening project {project}")
     open_project(project=project, remote=args.remote)
+
+
+if __name__ == "__main__":
+    main()

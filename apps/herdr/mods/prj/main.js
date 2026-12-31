@@ -1,18 +1,18 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { checking, closeOverlay, exec, hc, props, run, spaces, theme } from "herdr";
+import { checking, closeOverlay, exec, hc, home, props, spaces, theme } from "herdr";
 
 const ROW_HEIGHT = 32;
 const hostLabel = (machine) => machine || "This computer";
 
 function output(command, { code, stdout, stderr }) {
-  if (code !== 0) throw new Error(stderr.trim() || `${command} exited with code ${code}`);
+  if (code !== 0) throw new Error(stderr.trim() || stdout.trim() || `${command} exited with code ${code}`);
   return stdout;
 }
 
 export default class ProjectPicker extends View {
   init(_props, cx) {
-    this.overlay = props().overlay;
+    this.overlay = props()?.overlay;
     this.focus = cx.focus_handle();
     this.scroll = ScrollHandle.new();
     this.machine = spaces().find((space) => space.active)?.machine ?? "";
@@ -106,37 +106,14 @@ export default class ProjectPicker extends View {
     cx.notify();
     cx.spawn(async (cx) => {
       try {
-        // Like bin/prj, update local rankings without writing to remote databases.
-        if (!machine) output("zoxide add", await exec("zoxide", ["add", "--", value]));
-        if (!this.closed) await this.openProject(machine, value);
+        output("prj", await exec(`${home()}/.dotfiles/bin/prj`, ["--herdr-machine", machine, "--", value]));
+        if (!this.closed) this.dismiss();
       } catch (error) {
         this.opening = false;
         this.openError = error.message;
         if (!this.closed) cx.notify();
       }
     });
-  }
-
-  async openProject(machine, folder) {
-    const existing = spaces().find((space) => (space.machine ?? "") === machine && space.folder === folder);
-    if (existing) {
-      this.dismiss();
-      run("space.select", { id: existing.id });
-      return;
-    }
-
-    const separators = folder.startsWith("/") ? /\/+/ : /[\\/]+/;
-    const name = folder.split(separators).filter(Boolean).at(-1) || folder;
-    // The CLI returns the created space, so a failed launch cannot split the old one.
-    const created = await exec("herdr-app", ["do", "space.new", JSON.stringify({ machine, name, folder })]);
-    const { space, tab, terminal } = JSON.parse(output("space.new", created));
-    const world = JSON.parse(output("herdr-app ls", await exec("herdr-app", ["ls"])));
-    const pane = world.spaces.find((s) => s.id === space)?.tabs.find((t) => t.id === tab)
-      ?.terminals.find((t) => t.terminal === terminal)?.pane;
-    if (!pane) throw new Error(`Opened ${name}, but could not find its first pane to split.`);
-    if (!this.closed) this.dismiss();
-    run("pane.split", { direction: "right", pane });
-    run("pane.focus", { pane });
   }
 
   dismiss() {
