@@ -31,6 +31,24 @@ return {
         end,
       })
       send("state", "active")
+    elseif vim.env.HC_TERMINAL_ID and vim.env.HC_TERMINAL_SOCKET then
+      options.move.at_edge = function(context)
+        if context.backend then
+          return
+        end
+
+        local core = vim.fn.executable("herdr-core") == 1 and "herdr-core" or "hc"
+        local request = "smart-splits.focus=" .. context.direction .. ":" .. vim.uv.hrtime()
+        vim.system({ core, "label", vim.env.HC_TERMINAL_ID, request }, {
+          env = { HC_SOCKET = vim.env.HC_TERMINAL_SOCKET },
+        }, function(result)
+          if result.code ~= 0 then
+            vim.schedule(function()
+              vim.notify(vim.trim(result.stderr), vim.log.levels.ERROR)
+            end)
+          end
+        end)
+      end
     end
 
     require("smart-splits").setup(options)

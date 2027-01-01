@@ -1,0 +1,12 @@
+{
+  "place": "none",
+  "title": "Smart Splits",
+  "overlay": {
+    "kind": "window",
+    "key": "smart-splits",
+    "keep": true,
+    "frame": "none",
+    "width": 0,
+    "height": 0
+  }
+}
