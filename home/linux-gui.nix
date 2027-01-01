@@ -135,7 +135,7 @@ in
       pkgs.eog
       pkgs.hunspell
       pkgs.hunspellDicts.en-us-large
-      pkgs.libreoffice-qt6-fresh
+      pkgs.libreoffice
       pkgs.luciole
       pkgs.mediainfo
       pkgs.mpv
@@ -150,7 +150,7 @@ in
       flake.packages.${pkgs.stdenv.hostPlatform.system}.screenshot
     ]
     ++ lib.optionals config.dotfiles.dev.enable [
-      (dotlib.unfreePkg [ "jetbrains" "datagrip" ] pkgs)
+      (dotlib.unfreePkg [ "datagrip" ] pkgs)
     ];
 
   systemd.user.targets.wayland-session.Unit = {
