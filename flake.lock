@@ -364,22 +364,6 @@
         "type": "github"
       }
     },
-    "nixpkgs-tuios": {
-      "locked": {
-        "lastModified": 1794881014,
-        "narHash": "sha256-HhMNEQWvVXg3OHwGLNjhrd4hKmKcep5DILXaV8670bU=",
-        "owner": "adamcstephens",
-        "repo": "nixpkgs",
-        "rev": "9f66addc30b5f621eb0520ad03a872173f29e541",
-        "type": "github"
-      },
-      "original": {
-        "owner": "adamcstephens",
-        "ref": "push-oprwxoqssukl",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
     "nixpkgs-unstable": {
       "locked": {
         "lastModified": 1798699736,
@@ -467,7 +451,6 @@
         "nix-index-database": "nix-index-database",
         "nixos-unstable-small": "nixos-unstable-small",
         "nixpkgs": "nixpkgs_2",
-        "nixpkgs-tuios": "nixpkgs-tuios",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "onenix": "onenix",
         "profile-parts": "profile-parts",
