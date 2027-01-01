@@ -265,11 +265,11 @@
     },
     "nixos-unstable-small": {
       "locked": {
-        "lastModified": 1798701357,
-        "narHash": "sha256-JMN26kyA2JQlfUOSExqJhbH+t/BkXV6rAJO6nQy89jI=",
-        "rev": "4b0c9d97a80e7f2b77b09b974e8c5786f2ad193e",
+        "lastModified": 1798783776,
+        "narHash": "sha256-TORLmkVhUOQOUdGdQryEQkRasBgbuIb8MEbUbhv76N8=",
+        "rev": "1e83e8e5beccf2eef383524261d1558225a3d083",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1156106.4b0c9d97a80e/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1156581.1e83e8e5becc/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
@@ -481,11 +481,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798781859,
-        "narHash": "sha256-xzhxmgbf5rz2KrtsIPkXINYVGyD5QUsEYqGdlkAskW4=",
+        "lastModified": 1798812848,
+        "narHash": "sha256-CQ1Rq4/mSG0CDRrzsl0yA0nad66+INNkkp1qHICNAGw=",
         "ref": "refs/heads/main",
-        "rev": "1b667be3189828a50e23eafb09ccb32baae5371b",
-        "revCount": 1377,
+        "rev": "ce9591cfdac92f0e898d476f18cc7c2584ee19e5",
+        "revCount": 1380,
         "type": "git",
         "url": "https://tangled.org/adam.robins.wtf/sower"
       },
