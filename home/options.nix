@@ -53,7 +53,7 @@ in
 
         variable = lib.mkOption {
           type = lib.types.str;
-          default = "IBM Plex Sans";
+          default = "IBM Plex Sans Var";
         };
 
         packages = lib.mkOption {

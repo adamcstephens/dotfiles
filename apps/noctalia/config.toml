@@ -15,7 +15,7 @@ end = [
   "session",
   "clock",
 ]
-font_family = "IBM Plex Sans"
+font_family = "IBM Plex Sans Var"
 margin_ends = 0
 radius = 0
 shadow = false
@@ -40,7 +40,7 @@ position = "top_center"
 enabled = false
 
 [shell]
-font_family = "IBM Plex Sans"
+font_family = "IBM Plex Sans Var"
 external_ip_enabled = false
 launch_apps_as_systemd_services = true
 password_style = "random"
