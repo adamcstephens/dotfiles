@@ -137,7 +137,6 @@ in
       pkgs.hunspellDicts.en-us-large
       pkgs.libreoffice
       pkgs.luciole
-      pkgs.mediainfo
       pkgs.mpv
       pkgs.nmap
       pkgs.remmina
